@@ -47,23 +47,27 @@ function DashboardContent() {
   }
 
   const score = Number(average)
-  const scoreColor = score >= 16 ? "#34d399" : score >= 14 ? "#60a5fa" : score >= 10 ? "#fbbf24" : "#fb7185"
+  const getScoreColor = (s) => {
+    if (s >= 16) return "var(--color-success)"
+    if (s >= 14) return "var(--color-primary)"
+    if (s >= 10) return "var(--color-warning)"
+    return "var(--color-danger)"
+  }
+  const scoreColor = getScoreColor(score)
 
   return (
     <div className="dashboard-page">
       <Header title="Tableau de bord" />
       {dataError ? (
-        <main className="results-error" role="alert">
-          <div className="glass-card results-error-card">
-            <h1>Tableau de bord indisponible</h1>
-            <p>{dataError}</p>
-            <button className="btn-primary" onClick={() => router.push("/semesters")}>Recommencer un calcul</button>
-          </div>
+        <main className="error-state" role="alert">
+          <h1>Tableau de bord indisponible</h1>
+          <p>{dataError}</p>
+          <button className="btn btn-primary" onClick={() => router.push("/semesters")}>Recommencer un calcul</button>
         </main>
       ) : (
         <main className="dashboard-content">
           <header className="dashboard-heading">
-            <p className="badge">Résultats du semestre</p>
+            <span className="badge badge-primary">Résultats du semestre</span>
             <h1>Tableau de bord</h1>
             <p>Année {year} · Semestre {semester} · {grades.length} modules</p>
           </header>
@@ -73,36 +77,36 @@ function DashboardContent() {
               <h2 id="dashboard-average-heading">Moyenne générale</h2>
               <p>Calculée selon les coefficients des modules</p>
             </div>
-            <strong style={{ color: scoreColor }}>{average}<span>/20</span></strong>
+            <strong className="dashboard-average" style={{ color: scoreColor }}>{average}<span>/20</span></strong>
           </section>
 
           <section className="dashboard-modules" aria-labelledby="dashboard-modules-heading">
             <div className="dashboard-section-heading">
-              <div className="section-marker" aria-hidden="true" />
+              <span className="section-marker" aria-hidden="true" />
               <h2 id="dashboard-modules-heading">Détail par module</h2>
             </div>
             <ul>
               {grades.map((grade, index) => {
-                const gradeColor = grade.grade >= 16 ? "#34d399" : grade.grade >= 14 ? "#60a5fa" : grade.grade >= 10 ? "#fbbf24" : "#fb7185"
+                const gradeColor = getScoreColor(grade.grade)
                 return (
                   <li key={`${grade.name}-${index}`} className="dashboard-module">
-                  <div className="dashboard-module-heading">
-                    <div>
-                      <h3>{grade.name}</h3>
-                      <p>Coefficient : {grade.coefficient}</p>
+                    <div className="dashboard-module-heading">
+                      <div>
+                        <h3>{grade.name}</h3>
+                        <p>Coefficient : {grade.coefficient}</p>
+                      </div>
+                      <strong style={{ color: gradeColor }}>{grade.grade.toFixed(2)}<span>/20</span></strong>
                     </div>
-                    <strong>{grade.grade.toFixed(2)}<span>/20</span></strong>
-                  </div>
-                  <div className="dashboard-grade-track" role="meter" aria-label={`Moyenne de ${grade.name}`} aria-valuemin={0} aria-valuemax={20} aria-valuenow={grade.grade}>
-                    <div style={{ width: `${(grade.grade / 20) * 100}%`, background: gradeColor }} />
-                  </div>
+                    <div className="dashboard-grade-track" role="meter" aria-label={`Moyenne de ${grade.name}`} aria-valuemin={0} aria-valuemax={20} aria-valuenow={grade.grade}>
+                      <div style={{ width: `${(grade.grade / 20) * 100}%`, background: gradeColor }} />
+                    </div>
                   </li>
                 )
               })}
             </ul>
           </section>
 
-          <button className="btn-secondary dashboard-back" onClick={() => router.push("/semesters")}>
+          <button className="btn btn-secondary dashboard-back" onClick={() => router.push("/semesters")}>
             Recommencer avec une autre année ou un autre semestre
           </button>
         </main>

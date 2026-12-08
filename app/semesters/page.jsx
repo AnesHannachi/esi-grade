@@ -11,9 +11,9 @@ export default function SemestersPage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <>
       <Header title="Sélection" />
       <SemesterCard onContinue={handleContinue} />
-    </div>
+    </>
   )
 }

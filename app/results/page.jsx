@@ -46,25 +46,26 @@ function ResultsContent() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <>
       <Header title="Résultats" />
       {dataError ? (
-        <main className="results-error" role="alert">
-          <div className="glass-card results-error-card">
-            <h1>Résultats indisponibles</h1>
-            <p>{dataError}</p>
-            <a className="btn-primary results-error-link" href="/semesters">Recommencer un calcul</a>
-          </div>
+        <main className="error-state" role="alert">
+          <h1>Résultats indisponibles</h1>
+          <p>{dataError}</p>
+          <a className="btn btn-primary" href="/semesters">Recommencer un calcul</a>
         </main>
       ) : <ResultsCard year={year} semester={semester} grades={grades} average={average} />}
-    </div>
+    </>
   )
 }
 
 export default function ResultsPage() {
   return (
     <Suspense fallback={
-      <main className="page-loading" role="status" aria-live="polite"><span className="loading-spinner" aria-hidden="true" />Chargement des résultats…</main>
+      <main className="page-loading" role="status" aria-live="polite">
+        <span className="loading-spinner" aria-hidden="true" />
+        Chargement des résultats…
+      </main>
     }>
       <ResultsContent />
     </Suspense>

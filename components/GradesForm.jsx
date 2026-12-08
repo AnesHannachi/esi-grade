@@ -4,13 +4,13 @@ import { useState, useCallback } from "react"
 import { coursesData } from "@/lib/coursesData"
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
+// Colors now defined in CSS variables (globals.css) for consistent theming
 const CONTROL_TYPES = [
-  { key: "CI", label: "Contrôle Intermédiaire", abbr: "CI", color: "#93c5fd", bg: "#142d49" },
-  { key: "CC", label: "Contrôle Continu", abbr: "CC", color: "#60a5fa", bg: "#142d49" },
-  { key: "CF", label: "Contrôle Final", abbr: "CF", color: "#67e8f9", bg: "#103442" },
-  { key: "TP", label: "Travaux Pratiques", abbr: "TP", color: "#67e8f9", bg: "#103442" },
-  { key: "TD", label: "Travaux Dirigés", abbr: "TD", color: "#fbbf24", bg: "#3b3012" },
-
+  { key: "CI", label: "Contrôle Intermédiaire", abbr: "CI", cssColor: "var(--color-type-ci)", cssBg: "var(--color-type-ci-bg)" },
+  { key: "CC", label: "Contrôle Continu", abbr: "CC", cssColor: "var(--color-type-cc)", cssBg: "var(--color-type-cc-bg)" },
+  { key: "CF", label: "Contrôle Final", abbr: "CF", cssColor: "var(--color-type-cf)", cssBg: "var(--color-type-cf-bg)" },
+  { key: "TP", label: "Travaux Pratiques", abbr: "TP", cssColor: "var(--color-type-tp)", cssBg: "var(--color-type-tp-bg)" },
+  { key: "TD", label: "Travaux Dirigés", abbr: "TD", cssColor: "var(--color-type-td)", cssBg: "var(--color-type-td-bg)" },
 ]
 
 // Stable IDs keep the initial server and browser render identical.
@@ -28,10 +28,10 @@ const computeAverage = (controls) => {
 }
 
 const getScoreColor = (score) => {
-  if (score >= 16) return "#34d399"
-  if (score >= 14) return "#60a5fa"
-  if (score >= 10) return "#fbbf24"
-  return "#fb7185"
+  if (score >= 16) return "var(--color-success)"
+  if (score >= 14) return "var(--color-primary)"
+  if (score >= 10) return "var(--color-warning)"
+  return "var(--color-danger)"
 }
 
 // ─── PercentPill ────────────────────────────────────────────────────────────────
@@ -45,20 +45,10 @@ function PercentPill({ value, onChange, color }) {
         aria-label="Pondération en pourcentage"
         value={value}
         onChange={(e) => onChange(Math.max(0, Math.min(100, Number(e.target.value))))}
-        style={{
-          width: "52px",
-          padding: "3px 6px",
-          borderRadius: "8px",
-          border: `1px solid ${color}55`,
-          background: `${color}18`,
-          color,
-          fontWeight: 700,
-          fontSize: "0.78rem",
-          textAlign: "center",
-          outline: "none",
-        }}
+        className="control-percent-input"
+        style={{ borderColor: color + "55", color }}
       />
-      <span style={{ color, fontSize: "0.75rem", fontWeight: 600 }}>%</span>
+      <span className="control-percent-label" style={{ color }}>%</span>
     </div>
   )
 }
@@ -71,21 +61,8 @@ function TypeSelector({ value, onChange }) {
       aria-label={`Type de contrôle : ${info.label}`}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "6px",
-          padding: "5px 10px",
-          borderRadius: "8px",
-          border: `1px solid ${info.color}55`,
-          background: info.bg,
-          color: info.color,
-          fontWeight: 700,
-          fontSize: "0.8rem",
-          cursor: "pointer",
-          whiteSpace: "nowrap",
-          transition: "all 0.2s",
-      }}
+      className="control-type-select"
+      style={{ borderColor: info.cssColor + "55", background: info.cssBg, color: info.cssColor }}
     >
       {CONTROL_TYPES.map((type) => <option key={type.key} value={type.key}>{type.abbr}</option>)}
     </select>
@@ -98,6 +75,7 @@ function ModuleCard({ module, idx, onChange }) {
   const totalPercent = controls.reduce((s, c) => s + c.percent, 0)
   const percentOk = totalPercent === 100
   const allFilled = controls.every((c) => c.value !== "")
+  const invalidGrade = controls.some((c) => c.value !== "" && (!Number.isFinite(Number(c.value)) || Number(c.value) < 0 || Number(c.value) > 20))
   const avg = computeAverage(controls)
 
   const updateControl = useCallback((id, field, val) => {
@@ -114,92 +92,38 @@ function ModuleCard({ module, idx, onChange }) {
     onChange(module.id, controls.filter((c) => c.id !== id))
   }
 
+  const isComplete = allFilled && percentOk && !invalidGrade
+
   return (
     <div
-      className="glass-card animate-slide-up"
-      style={{
-        padding: "22px 24px",
-        animationDelay: `${idx * 0.06}s`,
-        borderColor: allFilled && percentOk ? "#22d3ee" : "var(--border-strong)",
-        background: "var(--surface-card)",
-        cursor: "default",
-        transform: "none",
-      }}
+      className={`module-card ${isComplete ? "complete" : ""}`}
+      style={{ animationDelay: `${idx * 0.04}s` }}
     >
       {/* Module header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "18px", gap: "12px", flexWrap: "wrap" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div
-            style={{
-              width: "36px",
-              height: "36px",
-              borderRadius: "10px",
-            background: allFilled && percentOk
-                ? "var(--accent-blue)"
-                : "#29445f",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "0.8rem",
-              fontWeight: 800,
-              color: allFilled && percentOk ? "white" : "var(--text-muted)",
-              flexShrink: 0,
-              transition: "all 0.3s",
-            }}
-          >
-            {allFilled && percentOk ? "OK" : `M${module.id}`}
+      <div className="module-header">
+        <div className="module-title">
+          <div className={`module-number ${isComplete ? "complete" : ""}`}>
+            {isComplete ? "✓" : `M${module.id}`}
           </div>
-          <h3 style={{ fontWeight: 700, fontSize: "1rem", color: "#f0f4ff" }}>{module.name}</h3>
+          <h3 className="module-name">{module.name}</h3>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+        <div className="module-badges">
           {/* Coefficient badge (read-only) */}
-          <div
-            style={{
-              display: "inline-flex", alignItems: "center", gap: "5px",
-              padding: "4px 10px",
-              borderRadius: "100px",
-              background: "#142d49",
-              border: "1px solid #60a5fa",
-              color: "#bfdbfe",
-              fontWeight: 700,
-              fontSize: "0.78rem",
-            }}
-          >
+          <div className="module-coeff">
             <span>Coeff.</span>
-            <span style={{ fontWeight: 900, fontSize: "0.88rem" }}>{module.coefficient}</span>
+            <strong>{module.coefficient}</strong>
           </div>
 
           {/* Percent indicator */}
-          <div
-            style={{
-              padding: "5px 12px",
-              borderRadius: "100px",
-              background: percentOk ? "#123c3a" : "#4a202b",
-              border: `1px solid ${percentOk ? "#34d399" : "#fb7185"}`,
-              color: percentOk ? "#86efac" : "#fda4af",
-              fontWeight: 700,
-              fontSize: "0.8rem",
-              transition: "all 0.3s",
-            }}
-          >
-            Σ {totalPercent}%{!percentOk && <span style={{ marginLeft: "4px" }}>· À corriger</span>}
+          <div className={`module-percent ${percentOk ? "ok" : "error"}`}>
+            Σ {totalPercent}%
+            {!percentOk && <span> · À corriger</span>}
           </div>
 
           {/* Average badge */}
           {avg !== null && (
-            <div
-              style={{
-                padding: "5px 14px",
-                borderRadius: "100px",
-                background: "#102d49",
-                border: `1px solid ${getScoreColor(avg)}`,
-                color: getScoreColor(avg),
-                fontWeight: 800,
-                fontSize: "0.88rem",
-                transition: "all 0.3s",
-              }}
-            >
+            <div className="module-average" style={{ borderColor: getScoreColor(avg), color: getScoreColor(avg) }}>
               Moy: {avg.toFixed(2)}/20
             </div>
           )}
@@ -207,38 +131,30 @@ function ModuleCard({ module, idx, onChange }) {
       </div>
 
       {/* Controls grid */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "14px" }}>
-        {controls.map((ctrl, ci) => {
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "12px" }}>
+        {controls.map((ctrl) => {
           const info = getTypeInfo(ctrl.type)
           return (
             <div
               key={ctrl.id}
-              className="grade-control-row"
-              style={{
-                display: "grid",
-                gridTemplateColumns: "auto 1fr auto",
-                gap: "10px",
-                alignItems: "center",
-                padding: "10px 14px",
-                borderRadius: "12px",
-                background: "#0b1d33",
-                border: "1px solid #38516c",
-                transition: "all 0.2s",
-              }}
+              className="control-row"
             >
               {/* Left: type + percent */}
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <TypeSelector value={ctrl.type} onChange={(val) => updateControl(ctrl.id, "type", val)} />
+              <div className="control-type-group">
+                <TypeSelector
+                  value={ctrl.type}
+                  onChange={(val) => updateControl(ctrl.id, "type", val)}
+                />
                 <PercentPill
                   value={ctrl.percent}
                   onChange={(val) => updateControl(ctrl.id, "percent", val)}
-                  color={info.color}
+                  color={info.cssColor}
                 />
               </div>
 
               {/* Middle: note input */}
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <label id={`control-label-${module.id}-${ctrl.id}`} htmlFor={`grade-${module.id}-${ctrl.id}`} style={{ fontSize: "0.78rem", color: "var(--text-muted)", whiteSpace: "nowrap" }}>
+              <div className="control-input-group">
+                <label id={`control-label-${module.id}-${ctrl.id}`} htmlFor={`grade-${module.id}-${ctrl.id}`} className="control-label">
                   {info.label}
                 </label>
                 <input
@@ -253,13 +169,8 @@ function ModuleCard({ module, idx, onChange }) {
                   value={ctrl.value}
                   onChange={(e) => updateControl(ctrl.id, "value", e.target.value)}
                   placeholder="0–20"
-                  className="grade-input"
-                  style={{
-                    flex: 1,
-                    minWidth: "80px",
-                    maxWidth: "130px",
-                    borderColor: ctrl.value !== "" ? `${info.color}55` : undefined,
-                  }}
+                  className="control-input"
+                  style={{ borderColor: ctrl.value !== "" ? info.cssColor + "55" : undefined }}
                 />
                 <span id={`grade-help-${module.id}-${ctrl.id}`} className="sr-only">Saisissez une note entre 0 et 20.</span>
               </div>
@@ -270,21 +181,7 @@ function ModuleCard({ module, idx, onChange }) {
                 onClick={() => removeControl(ctrl.id)}
                 aria-label={`Supprimer ${info.label} pour ${module.name}`}
                 disabled={controls.length <= 1}
-                style={{
-                  width: "28px",
-                  height: "28px",
-                  borderRadius: "8px",
-                  border: "1px solid #fb7185",
-                  background: "#4a202b",
-                  color: controls.length <= 1 ? "#9f5965" : "#fecdd3",
-                  cursor: controls.length <= 1 ? "not-allowed" : "pointer",
-                  fontSize: "0.68rem",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  transition: "all 0.2s",
-                  flexShrink: 0,
-                }}
+                className="control-delete"
               >
                 <span aria-hidden="true">×</span>
               </button>
@@ -298,22 +195,9 @@ function ModuleCard({ module, idx, onChange }) {
         <button
           type="button"
           onClick={addControl}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "6px",
-            padding: "7px 14px",
-            borderRadius: "10px",
-            border: "1px solid #60a5fa",
-            background: "#102d49",
-            color: "#bfdbfe",
-            fontWeight: 600,
-            fontSize: "0.82rem",
-            cursor: "pointer",
-            transition: "all 0.2s",
-          }}
+          className="module-add-control"
         >
-          <span aria-hidden="true">+</span> Ajouter
+          <span aria-hidden="true">+</span> Ajouter un contrôle
         </button>
       )}
     </div>
@@ -379,54 +263,24 @@ export default function GradesForm({ year, semester, onSubmit }) {
   }
 
   return (
-    <div
-      style={{
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "flex-start",
-        padding: "40px 24px",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      <div style={{ maxWidth: "900px", width: "100%", position: "relative", zIndex: 1 }}>
-
+    <div className="page-container">
+      <div className="grades-form">
         {/* Header */}
-        <div className="animate-slide-up" style={{ marginBottom: "32px" }}>
-          <div className="badge" style={{ marginBottom: "16px", display: "inline-flex" }}>
-            Étape 2 sur 3
-          </div>
-          <h1 style={{ fontSize: "clamp(1.8rem, 4vw, 2.6rem)", fontWeight: 900, letterSpacing: "-0.03em", color: "#f0f4ff", marginBottom: "8px" }}>
-            Saisir vos <span className="accent-text">notes</span>
-          </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "1rem" }}>
-            Année {year} · Semestre {semester} · {modules.length} modules
-          </p>
+        <div className="page-header">
+          <span className="badge badge-primary">Étape 2 sur 3</span>
+          <h1>Saisir vos <span className="accent">notes</span></h1>
+          <p>Année {year} · Semestre {semester} · {modules.length} modules</p>
         </div>
 
         {/* Legend */}
-        <div className="animate-slide-up glass-card" style={{ padding: "14px 20px", marginBottom: "20px" }}>
-          <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "10px", fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase" }}>
-            Types de contrôles disponibles
-          </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+        <div className="legend-panel card">
+          <p className="legend-title">Types de contrôles disponibles</p>
+          <div className="legend-items">
             {CONTROL_TYPES.map((t) => (
               <span
                 key={t.key}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "4px 10px",
-                  borderRadius: "8px",
-                  background: t.bg,
-                  border: `1px solid ${t.color}33`,
-                  color: t.color,
-                  fontSize: "0.78rem",
-                  fontWeight: 600,
-                }}
+                className="legend-item"
+                style={{ borderColor: t.cssColor + "33", background: t.cssBg, color: t.cssColor }}
               >
                 <strong>{t.abbr}</strong> – {t.label}
               </span>
@@ -435,67 +289,47 @@ export default function GradesForm({ year, semester, onSubmit }) {
         </div>
 
         {/* Progress bar */}
-        <div className="animate-slide-up-delay-1 glass-card" style={{ padding: "20px 24px", marginBottom: "24px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-            <span style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--text-secondary)" }}>
-              Progression
-            </span>
-            <span style={{ fontSize: "0.875rem", fontWeight: 700, color: isComplete ? "var(--accent-green)" : "var(--accent-blue)" }}>
+        <div className="progress-panel card">
+          <div className="progress-header">
+            <span className="progress-title">Progression</span>
+            <span className="progress-count">
               {completedCount} / {modulesState.length} modules complétés
             </span>
           </div>
-          <div className="progress-bar-track" role="progressbar" aria-label="Progression de la saisie des modules" aria-valuemin={0} aria-valuemax={modulesState.length} aria-valuenow={completedCount}>
-            <div
-              className="progress-bar-fill"
-              style={{
-                width: `${progress}%`,
-                background: isComplete ? "var(--accent-blue)" : undefined,
-              }}
-            />
+          <div className="progress-bar" role="progressbar" aria-label="Progression de la saisie des modules" aria-valuemin={0} aria-valuemax={modulesState.length} aria-valuenow={completedCount}>
+            <div className="progress-bar-fill" style={{ width: `${progress}%`, background: isComplete ? "var(--color-primary)" : undefined }} />
           </div>
           {/* Per-module status dots */}
-          <div style={{ display: "flex", gap: "6px", marginTop: "10px", flexWrap: "wrap" }}>
+          <div className="progress-dots">
             {moduleStatuses.map((s, i) => (
               <div
                 key={i}
                 title={modulesState[i].name}
-                style={{
-                  width: "10px",
-                  height: "10px",
-                  borderRadius: "50%",
-                  background: s.ready ? "#34d399" : s.percentOk ? "#fbbf24" : "#fb7185",
-                  transition: "all 0.3s",
-                  cursor: "default",
-                }}
+                className={`progress-dot ${s.ready ? "success" : s.percentOk ? "warning" : "danger"}`}
               />
             ))}
           </div>
         </div>
 
         {/* Modules */}
-        <div className="animate-slide-up-delay-2" style={{ display: "flex", flexDirection: "column", gap: "14px", marginBottom: "24px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px", marginBottom: "24px" }}>
           {modulesState.map((m, idx) => (
             <ModuleCard key={m.id} module={m} idx={idx} onChange={handleControlsChange} />
           ))}
-          {moduleStatuses.some((status) => status.invalidGrade) && <p className="form-feedback" role="alert">Chaque note doit être comprise entre 0 et 20.</p>}
-          {moduleStatuses.some((status) => !status.percentOk) && <p className="form-feedback" role="status">Le total des pondérations doit être égal à 100 % pour chaque module.</p>}
+          {moduleStatuses.some((status) => status.invalidGrade) && (
+            <p className="feedback-message feedback-error" role="alert">Chaque note doit être comprise entre 0 et 20.</p>
+          )}
+          {moduleStatuses.some((status) => !status.percentOk) && (
+            <p className="feedback-message feedback-warning" role="status">Le total des pondérations doit être égal à 100 % pour chaque module.</p>
+          )}
         </div>
 
         {/* Submit */}
-        <div className="animate-slide-up-delay-3">
+        <div>
           <button
             onClick={handleSubmit}
             disabled={!isComplete}
-            className="btn-primary"
-            style={{
-              width: "100%",
-              fontSize: "1.05rem",
-              padding: "18px 24px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "10px",
-            }}
+            className="btn btn-primary btn-lg submit-button"
           >
             {isComplete ? (
               <>

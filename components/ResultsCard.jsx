@@ -3,15 +3,36 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { exportToExcel, exportToPDF } from "@/lib/exportUtils"
+import { FileSpreadsheet, FileText, ArrowLeft, RotateCcw, Home } from "lucide-react"
 
 /* ── helpers ── */
-const getScoreColor = (s) => s >= 16 ? "#34d399" : s >= 14 ? "#60a5fa" : s >= 10 ? "#fbbf24" : "#fb7185"
+const getScoreColor = (s) => {
+  if (s >= 16) return "var(--color-success)"
+  if (s >= 14) return "var(--color-primary)"
+  if (s >= 10) return "var(--color-warning)"
+  return "var(--color-danger)"
+}
+
 const getScoreLabel = (s) => s >= 16 ? "Excellent" : s >= 14 ? "Très bien" : s >= 10 ? "Passable" : "Insuffisant"
 
+const getScoreBg = (s) => {
+  if (s >= 16) return "var(--color-success-light)"
+  if (s >= 14) return "var(--color-primary-light)"
+  if (s >= 10) return "var(--color-warning-light)"
+  return "var(--color-danger-light)"
+}
+
+const getScoreBorder = (s) => {
+  if (s >= 16) return "var(--color-success)"
+  if (s >= 14) return "var(--color-primary)"
+  if (s >= 10) return "var(--color-warning)"
+  return "var(--color-danger)"
+}
+
 /* SVG donut ring */
-function DonutRing({ value, max = 20, size = 180, color }) {
+function DonutRing({ value, max = 20, size = 160, color }) {
   const r = 54
-  const circ = 2 * Math.PI * r          // ≈ 339.3
+  const circ = 2 * Math.PI * r
   const pct = Math.min(value / max, 1)
   const dash = circ * (1 - pct)
   const [offset, setOffset] = useState(circ)
@@ -23,22 +44,16 @@ function DonutRing({ value, max = 20, size = 180, color }) {
 
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`Moyenne générale : ${Number(value).toFixed(2)} sur ${max}`}>
-      {/* track */}
-      <circle cx="60" cy="60" r={r} fill="none" stroke="#29445f" strokeWidth="12" />
-      {/* glow */}
-      <circle cx="60" cy="60" r={r} fill="none" stroke={color} strokeWidth="12"
-        strokeOpacity="0.15" />
-      {/* fill */}
+      <circle cx="60" cy="60" r={r} fill="none" stroke="var(--color-bg-subtle)" strokeWidth="10" />
       <circle cx="60" cy="60" r={r} fill="none"
-        stroke={color} strokeWidth="12" strokeLinecap="round"
+        stroke={color} strokeWidth="10" strokeLinecap="round"
         strokeDasharray={circ} strokeDashoffset={offset}
         style={{ transform: "rotate(-90deg)", transformOrigin: "60px 60px", transition: "stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1)" }}
       />
-      {/* center text */}
-      <text x="60" y="56" textAnchor="middle" fill="white" fontSize="20" fontWeight="800" fontFamily="Arial,sans-serif">
+      <text x="60" y="56" textAnchor="middle" fill="var(--color-text)" fontSize="20" fontWeight="800" fontFamily="system-ui,sans-serif">
         {value}
       </text>
-      <text x="60" y="72" textAnchor="middle" fill="rgba(255,255,255,0.5)" fontSize="9" fontFamily="Arial,sans-serif">
+      <text x="60" y="72" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9" fontFamily="system-ui,sans-serif">
         / 20
       </text>
     </svg>
@@ -51,12 +66,12 @@ function HBar({ label, count, total, color, delay = 0 }) {
   const [w, setW] = useState(0)
   useEffect(() => { const t = setTimeout(() => setW(pct), 200 + delay); return () => clearTimeout(t) }, [pct, delay])
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
-      <div style={{ width: "90px", fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", flexShrink: 0 }}>{label}</div>
-      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={Math.max(total, 1)} aria-valuenow={count} style={{ flex: 1, height: "8px", background: "#29445f", borderRadius: "100px", overflow: "hidden" }}>
-        <div style={{ height: "100%", width: `${w}%`, background: color, borderRadius: "100px", transition: `width 1s ${delay}ms cubic-bezier(0.4,0,0.2,1)` }} />
+    <div className="distribution-item">
+      <div className="distribution-label">{label}</div>
+      <div className="distribution-bar" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={Math.max(total, 1)} aria-valuenow={count}>
+        <div className="distribution-bar-fill" style={{ width: `${w}%`, background: color }} />
       </div>
-      <div style={{ width: "32px", fontSize: "0.8rem", fontWeight: 700, color: "var(--text-secondary)", textAlign: "right" }}>{count}</div>
+      <div className="distribution-count">{count}</div>
     </div>
   )
 }
@@ -84,13 +99,12 @@ function BarChart({ grades }) {
                 width: "100%", borderRadius: "6px 6px 2px 2px",
                 height: `${barH}px`,
                 background: color,
-                boxShadow: `0 0 12px ${color}55`,
                 transition: `height 0.9s ${i * 80}ms cubic-bezier(0.4,0,0.2,1)`,
                 position: "relative", overflow: "hidden",
               }}
             >
             </div>
-            <div style={{ fontSize: "0.6rem", color: "var(--text-muted)", textAlign: "center", fontWeight: 600, marginTop: "2px" }}>{short}</div>
+            <div style={{ fontSize: "0.6rem", color: "var(--color-text-muted)", textAlign: "center", fontWeight: 600, marginTop: "2px" }}>{short}</div>
           </div>
         )
       })}
@@ -128,39 +142,34 @@ function RadarChart({ grades, size = 180 }) {
 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Profil académique : ${grades.map((grade) => `${grade.name}, ${Number(grade.average).toFixed(2)} sur 20`).join(" ; ")}`} style={{ overflow: "visible" }}>
-      {/* grid */}
       {levels.map((lv, li) => (
         <polygon key={li} points={levelPolygon(lv)}
-          fill="none" stroke="#38516c" strokeWidth="1" />
+          fill="none" stroke="var(--color-border)" strokeWidth="1" />
       ))}
-      {/* axes */}
       {grades.map((_, i) => {
         const p = point(maxR, i)
-        return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="#38516c" strokeWidth="1" />
+        return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="var(--color-border)" strokeWidth="1" />
       })}
-      {/* data area */}
       <polygon points={dataPolygon()}
-        fill="rgba(34,211,238,0.18)" stroke="#22d3ee" strokeWidth="2" strokeLinejoin="round"
+        fill="var(--color-primary-light)" stroke="var(--color-primary)" strokeWidth="2" strokeLinejoin="round"
         style={{ transition: "all 1.1s cubic-bezier(0.4,0,0.2,1)" }}
       />
-      {/* dots */}
       {grades.map((g, i) => {
         const r = mounted ? (Math.min(g.average, 20) / 20) * maxR : 0
         const p = point(r, i)
         return (
           <circle key={i} cx={p.x} cy={p.y} r="4"
-            fill="#22d3ee" stroke="#071426" strokeWidth="2"
+            fill="var(--color-primary)" stroke="var(--color-bg)" strokeWidth="2"
             style={{ transition: `all 1.1s ${i * 60}ms cubic-bezier(0.4,0,0.2,1)` }}
           />
         )
       })}
-      {/* labels */}
       {grades.map((g, i) => {
         const p = point(maxR + 14, i)
         const short = g.name.split(" ").slice(0, 1).join("").slice(0, 8)
         return (
           <text key={i} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="middle"
-            fill="#c4d2e1" fontSize="8.5" fontFamily="Arial,sans-serif" fontWeight="600">
+            fill="var(--color-text-secondary)" fontSize="8.5" fontFamily="system-ui,sans-serif" fontWeight="600">
             {short}
           </text>
         )
@@ -175,8 +184,10 @@ export default function ResultsCard({ year, semester, grades, average }) {
   const avg = Number(average) || 0
   const color = getScoreColor(avg)
   const label = getScoreLabel(avg)
+  const bgColor = getScoreBg(avg)
+  const borderColor = getScoreBorder(avg)
 
-  const [exporting, setExporting] = useState(null) // 'excel' | 'pdf' | null
+  const [exporting, setExporting] = useState(null)
   const [exportDone, setExportDone] = useState(null)
   const [exportError, setExportError] = useState(null)
   const exportStatus = exporting
@@ -196,7 +207,7 @@ export default function ResultsCard({ year, semester, grades, average }) {
       setTimeout(() => setExportDone(null), 2500)
     } catch (err) {
       console.error("Export error:", err)
-      setExportError(`L’export ${type === "excel" ? "Excel" : "PDF"} a échoué. Réessayez.`)
+      setExportError(`L'export ${type === "excel" ? "Excel" : "PDF"} a échoué. Réessayez.`)
     } finally {
       setExporting(null)
     }
@@ -210,44 +221,36 @@ export default function ResultsCard({ year, semester, grades, average }) {
 
   /* grade distribution buckets */
   const dist = [
-    { label: "≥ 16 (Exc.)", count: grades.filter(g => g.average >= 16).length, color: "#34d399" },
-    { label: "14–15 (TB)", count: grades.filter(g => g.average >= 14 && g.average < 16).length, color: "#60a5fa" },
-    { label: "12–13 (Bien)", count: grades.filter(g => g.average >= 12 && g.average < 14).length, color: "#22d3ee" },
-    { label: "10–11 (Pass)", count: grades.filter(g => g.average >= 10 && g.average < 12).length, color: "#fbbf24" },
-    { label: "< 10 (Insuf)", count: grades.filter(g => g.average < 10).length, color: "#fb7185" },
+    { label: "≥ 16 (Exc.)", count: grades.filter(g => g.average >= 16).length, color: "var(--color-success)" },
+    { label: "14–15 (TB)", count: grades.filter(g => g.average >= 14 && g.average < 16).length, color: "var(--color-primary)" },
+    { label: "12–13 (Bien)", count: grades.filter(g => g.average >= 12 && g.average < 14).length, color: "var(--color-info)" },
+    { label: "10–11 (Pass)", count: grades.filter(g => g.average >= 10 && g.average < 12).length, color: "var(--color-warning)" },
+    { label: "< 10 (Insuf)", count: grades.filter(g => g.average < 10).length, color: "var(--color-danger)" },
   ]
 
   return (
-    <div style={{ flex: 1, padding: "36px 20px 60px", position: "relative", overflow: "hidden" }}>
-      <div style={{ maxWidth: "1100px", margin: "0 auto", position: "relative", zIndex: 1 }}>
-
+    <div className="page-container">
+      <div className="page-content">
         {/* ── Hero banner ── */}
-        <div className="animate-slide-up" style={{ textAlign: "center", marginBottom: "36px" }}>
-          <div className="badge" style={{ marginBottom: "16px", display: "inline-flex" }}>
-            Résultats finaux
-          </div>
-          <h1 style={{ fontSize: "clamp(2rem,4vw,3rem)", fontWeight: 900, letterSpacing: "-0.03em", color: "#f0f4ff", marginBottom: "6px" }}>
-            Votre <span className="accent-text">tableau de bord</span>
-          </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "1rem" }}>
-            Année {year} · Semestre {semester} · {grades.length} modules
-          </p>
+        <div className="page-header">
+          <span className="badge badge-primary">Résultats finaux</span>
+          <h1>Votre <span className="accent">tableau de bord</span></h1>
+          <p>Année {year} · Semestre {semester} · {grades.length} modules</p>
         </div>
 
         {/* ── Top row: big score card + stat chips ── */}
-        <div className="results-top-grid animate-slide-up-delay-1" style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: "16px", marginBottom: "16px" }}>
-
+        <div className="results-top-grid">
           {/* Score card */}
-          <div className="glass-card" style={{ padding: "32px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", position: "relative", overflow: "hidden" }}>
-            <DonutRing value={avg} color={color} size={170} />
+          <div className="card-strong results-card-score">
+            <DonutRing value={avg} color={color} size={160} />
             <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "6px" }}>Moyenne Générale</div>
+              <div style={{ fontSize: "0.9375rem", fontWeight: 600, color: "var(--color-text-secondary)", marginBottom: "6px" }}>Moyenne Générale</div>
               <div
                 style={{
                   display: "inline-flex", alignItems: "center", gap: "6px",
-                  background: color + "22", border: `1px solid ${color}55`,
-                  color: color, borderRadius: "6px", padding: "5px 16px",
-                  fontSize: "0.9rem", fontWeight: 800,
+                  background: bgColor, border: `1px solid ${borderColor}55`,
+                  color: color, borderRadius: "9999px", padding: "6px 16px",
+                  fontSize: "0.875rem", fontWeight: 700,
                 }}
               >
                 {label}
@@ -256,95 +259,91 @@ export default function ResultsCard({ year, semester, grades, average }) {
           </div>
 
           {/* Stat chips grid */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: "12px" }}>
+          <div className="results-stats-grid">
             <div className="stat-chip">
-              <div style={{ fontSize: "2rem", fontWeight: 900, color: "var(--accent-cyan)" }}>
+              <div className="stat-chip-value" style={{ color: "var(--color-primary)" }}>
                 {best ? best.average.toFixed(2) : "–"}
               </div>
-              <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", fontWeight: 600 }}>Meilleure note</div>
-              <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginTop: "2px" }}>{best?.name ?? ""}</div>
+              <div className="stat-chip-label">Meilleure note</div>
+              <div className="stat-chip-sublabel">{best?.name ?? ""}</div>
             </div>
             <div className="stat-chip">
-              <div style={{ fontSize: "2rem", fontWeight: 900, color: "#fb7185" }}>
+              <div className="stat-chip-value" style={{ color: "var(--color-danger)" }}>
                 {worst ? worst.average.toFixed(2) : "–"}
               </div>
-              <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", fontWeight: 600 }}>Note la plus basse</div>
-              <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginTop: "2px" }}>{worst?.name ?? ""}</div>
+              <div className="stat-chip-label">Note la plus basse</div>
+              <div className="stat-chip-sublabel">{worst?.name ?? ""}</div>
             </div>
             <div className="stat-chip">
-              <div style={{ fontSize: "2rem", fontWeight: 900, color: "#67e8f9" }}>{above10}</div>
-              <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", fontWeight: 600 }}>Modules validés (≥10)</div>
+              <div className="stat-chip-value" style={{ color: "var(--color-success)" }}>{above10}</div>
+              <div className="stat-chip-label">Modules validés (≥10)</div>
             </div>
             <div className="stat-chip">
-              <div style={{ fontSize: "2rem", fontWeight: 900, color: "#fb7185" }}>{below10}</div>
-              <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", fontWeight: 600 }}>Modules non validés</div>
+              <div className="stat-chip-value" style={{ color: "var(--color-danger)" }}>{below10}</div>
+              <div className="stat-chip-label">Modules non validés</div>
             </div>
           </div>
         </div>
 
         {/* ── Middle row: Bar chart + Radar ── */}
-        <div className="results-two-column-grid animate-slide-up-delay-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "16px" }}>
-
+        <div className="results-two-column-grid">
           {/* Bar chart */}
-          <div className="glass-card" style={{ padding: "24px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "20px" }}>
-              <div className="section-marker" aria-hidden="true" />
-              <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "#f0f4ff" }}>Notes par module</span>
+          <div className="card chart-card">
+            <div className="chart-card-header">
+              <span className="section-marker" aria-hidden="true" />
+              <h3>Notes par module</h3>
             </div>
             <BarChart grades={grades} />
           </div>
 
           {/* Radar chart */}
-          <div className="glass-card" style={{ padding: "24px", display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px", width: "100%" }}>
-              <div className="section-marker" aria-hidden="true" />
-              <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "#f0f4ff" }}>Profil académique</span>
+          <div className="card chart-card" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <div className="chart-card-header" style={{ width: "100%" }}>
+              <span className="section-marker" aria-hidden="true" />
+              <h3>Profil académique</h3>
             </div>
             <RadarChart grades={grades} size={200} />
           </div>
         </div>
 
         {/* ── Bottom row: Distribution + Module details ── */}
-        <div className="results-two-column-grid animate-slide-up-delay-3" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "24px" }}>
-
+        <div className="results-two-column-grid">
           {/* Distribution */}
-          <div className="glass-card" style={{ padding: "24px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "20px" }}>
-              <div className="section-marker" aria-hidden="true" />
-              <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "#f0f4ff" }}>Distribution des notes</span>
+          <div className="card">
+            <div className="chart-card-header">
+              <span className="section-marker" aria-hidden="true" />
+              <h3>Distribution des notes</h3>
             </div>
-            {dist.map((d, i) => (
-              <HBar key={i} label={d.label} count={d.count} total={grades.length} color={d.color} delay={i * 100} />
-            ))}
+            <div className="distribution-list">
+              {dist.map((d, i) => (
+                <HBar key={i} label={d.label} count={d.count} total={grades.length} color={d.color} delay={i * 100} />
+              ))}
+            </div>
           </div>
 
           {/* Module detail list */}
-          <div className="glass-card" style={{ padding: "24px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "20px" }}>
-              <div className="section-marker" aria-hidden="true" />
-              <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "#f0f4ff" }}>Détail par module</span>
+          <div className="card">
+            <div className="chart-card-header">
+              <span className="section-marker" aria-hidden="true" />
+              <h3>Détail par module</h3>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "230px", overflowY: "auto" }}>
+            <div className="module-detail-list">
               {grades.map((g, i) => {
                 const c = getScoreColor(g.average)
                 const pct = (g.average / 20) * 100
                 return (
-                  <div key={i} style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <div style={{ flexShrink: 0, width: "6px", height: "6px", borderRadius: "50%", background: c, boxShadow: `0 0 6px ${c}` }} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px", gap: "6px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px", minWidth: 0 }}>
-                          <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "#f0f4ff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "130px" }}>{g.name}</span>
-                          {g.coefficient && (
-                            <span style={{ flexShrink: 0, fontSize: "0.68rem", fontWeight: 700, color: "#bfdbfe", background: "#142d49", border: "1px solid #60a5fa", borderRadius: "6px", padding: "2px 7px" }}>
-                              ×{g.coefficient}
-                            </span>
-                          )}
-                        </div>
-                        <span style={{ fontSize: "0.8rem", fontWeight: 800, color: c, flexShrink: 0 }}>{g.average.toFixed(2)}</span>
+                  <div key={i} className="module-detail-item">
+                    <div className="module-detail-dot" style={{ background: c }} />
+                    <div className="module-detail-info">
+                      <div className="module-detail-header">
+                        <div className="module-detail-name">{g.name}</div>
+                        {g.coefficient && (
+                          <span className="module-detail-coeff">×{g.coefficient}</span>
+                        )}
+                        <span className="module-detail-grade" style={{ color: c }}>{g.average.toFixed(2)}</span>
                       </div>
-                      <div style={{ height: "5px", background: "#29445f", borderRadius: "4px", overflow: "hidden" }}>
-                        <div style={{ height: "100%", width: `${pct}%`, background: c, borderRadius: "100px", transition: `width 1s ${i * 80}ms cubic-bezier(0.4,0,0.2,1)` }} />
+                      <div className="module-detail-track">
+                        <div className="module-detail-track-fill" style={{ width: `${pct}%`, background: c }} />
                       </div>
                     </div>
                   </div>
@@ -355,48 +354,28 @@ export default function ResultsCard({ year, semester, grades, average }) {
         </div>
 
         {/* ── Actions ── */}
-        <div className="animate-slide-up-delay-4" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           {/* Export panel */}
-          <div className="glass-card" style={{ padding: "20px 24px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px" }}>
-              <div className="section-marker" aria-hidden="true" />
-              <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "#f0f4ff" }}>Exporter les résultats</span>
+          <div className="card export-panel">
+            <div className="export-panel-header">
+              <span className="section-marker" aria-hidden="true" />
+              <h3>Exporter les résultats</h3>
             </div>
-            {exportError && <p className="form-feedback" role="alert">{exportError}</p>}
+            {exportError && <p className="feedback-message feedback-error" role="alert">{exportError}</p>}
             <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{exportStatus}</p>
-            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-
+            <div className="export-buttons">
               {/* Excel button */}
               <button
                 onClick={() => handleExport("excel")}
                 disabled={!!exporting}
-                style={{
-                  flex: 1, minWidth: "180px",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: "10px",
-                  padding: "14px 20px",
-                  borderRadius: "14px",
-                  border: "1px solid #22d3ee",
-                  background: exportDone === "excel" ? "#17485a" : "#102d42",
-                  color: "#a5f3fc",
-                  fontWeight: 700, fontSize: "0.95rem",
-                  cursor: exporting ? "not-allowed" : "pointer",
-                  opacity: exporting && exporting !== "excel" ? 0.5 : 1,
-                  transition: "all 0.3s",
-                  position: "relative", overflow: "hidden",
-                }}
+                className="export-btn"
               >
-                {exporting === "excel" ? (
-                  <>Export Excel en cours…</>
-                ) : exportDone === "excel" ? (
-                  <>Fichier téléchargé</>
-                ) : (
-                  <>
-                    <div style={{ textAlign: "left" }}>
-                      <div>Exporter en Excel</div>
-                      <div style={{ fontSize: "0.72rem", fontWeight: 500, opacity: 0.7 }}>Format .xlsx · 3 feuilles détaillées</div>
-                    </div>
-                  </>
+                <span className="export-btn-title" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <FileSpreadsheet style={{ width: 18, height: 18 }} aria-hidden="true" />
+                  {exporting === "excel" ? "Export Excel en cours…" : exportDone === "excel" ? "Fichier téléchargé" : "Exporter en Excel"}
+                </span>
+                {(!exporting || exportDone === "excel") && !exporting && (
+                  <span className="export-btn-desc">Format .xlsx · 3 feuilles détaillées</span>
                 )}
               </button>
 
@@ -404,45 +383,31 @@ export default function ResultsCard({ year, semester, grades, average }) {
               <button
                 onClick={() => handleExport("pdf")}
                 disabled={!!exporting}
-                style={{
-                  flex: 1, minWidth: "180px",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: "10px",
-                  padding: "14px 20px",
-                  borderRadius: "14px",
-                  border: "1px solid #60a5fa",
-                  background: exportDone === "pdf" ? "#1a3d60" : "#102d49",
-                  color: "#bfdbfe",
-                  fontWeight: 700, fontSize: "0.95rem",
-                  cursor: exporting ? "not-allowed" : "pointer",
-                  opacity: exporting && exporting !== "pdf" ? 0.5 : 1,
-                  transition: "all 0.3s",
-                }}
+                className="export-btn"
               >
-                {exporting === "pdf" ? (
-                  <>Génération du PDF en cours…</>
-                ) : exportDone === "pdf" ? (
-                  <>Fichier téléchargé</>
-                ) : (
-                  <>
-                    <div style={{ textAlign: "left" }}>
-                      <div>Exporter en PDF</div>
-                      <div style={{ fontSize: "0.72rem", fontWeight: 500, opacity: 0.7 }}>Format A4 · Mise en page premium</div>
-                    </div>
-                  </>
+                <span className="export-btn-title" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <FileText style={{ width: 18, height: 18 }} aria-hidden="true" />
+                  {exporting === "pdf" ? "Génération du PDF en cours…" : exportDone === "pdf" ? "Fichier téléchargé" : "Exporter en PDF"}
+                </span>
+                {(!exporting || exportDone === "pdf") && !exporting && (
+                  <span className="export-btn-desc">Format A4 · Mise en page soignée</span>
                 )}
               </button>
             </div>
           </div>
 
           {/* Navigation buttons */}
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            <button onClick={() => router.push("/semesters")} className="btn-secondary" style={{ flex: 1, minWidth: "160px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-              <span aria-hidden="true">←</span> Retour aux semestres
+          <div className="navigation-buttons">
+            <button onClick={() => router.push("/semesters")} className="btn btn-secondary" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <ArrowLeft style={{ width: 18, height: 18 }} aria-hidden="true" />
+              Retour aux semestres
             </button>
-            <button onClick={() => router.push("/grades")} className="btn-secondary" style={{ flex: 1, minWidth: "160px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-              <span aria-hidden="true">↺</span> Nouveau calcul
+            <button onClick={() => router.push("/grades")} className="btn btn-secondary" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <RotateCcw style={{ width: 18, height: 18 }} aria-hidden="true" />
+              Nouveau calcul
             </button>
-            <button onClick={() => router.push("/")} className="btn-primary" style={{ flex: 1, minWidth: "160px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+            <button onClick={() => router.push("/")} className="btn btn-primary" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <Home style={{ width: 18, height: 18 }} aria-hidden="true" />
               Accueil
             </button>
           </div>

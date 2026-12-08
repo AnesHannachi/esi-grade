@@ -1,4 +1,5 @@
 import "./globals.css"
+import { ThemeProvider } from "@/components/ThemeProvider"
 
 export const metadata = {
   title: "ESI-Grade — Calculez vos moyennes",
@@ -7,9 +8,11 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
       <body>
-        {children}
+        <ThemeProvider>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   )
