@@ -1247,162 +1247,6 @@ body {
   max-width: 400px;
 }
 
-/* ── Dashboard ── */
-.dashboard-page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.dashboard-content {
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-4);
-}
-
-.dashboard-heading {
-  margin-bottom: var(--space-6);
-}
-
-.dashboard-heading .badge {
-  margin-bottom: var(--space-3);
-}
-
-.dashboard-heading h1 {
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--color-text);
-  margin-bottom: var(--space-2);
-}
-
-.dashboard-heading > p:last-child {
-  color: var(--color-text-secondary);
-  font-size: 0.9375rem;
-}
-
-.dashboard-summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-6);
-  background: var(--color-bg-elevated);
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-primary);
-  border-radius: var(--radius-lg);
-  margin-bottom: var(--space-6);
-}
-
-.dashboard-summary h2 {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.dashboard-summary p {
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
-}
-
-.dashboard-average {
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.dashboard-average span {
-  font-size: 0.5em;
-  font-weight: 500;
-  color: var(--color-text-muted);
-}
-
-.dashboard-modules {
-  background: var(--color-bg-elevated);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-}
-
-.dashboard-section-heading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.dashboard-section-heading h2 {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.dashboard-modules ul {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.dashboard-module {
-  padding: var(--space-4);
-  background: var(--color-bg-subtle);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.dashboard-module-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.dashboard-module-heading h3 {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.dashboard-module-heading p {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-}
-
-.dashboard-module-heading strong {
-  font-size: 1.125rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.dashboard-module-heading strong span {
-  font-size: 0.6em;
-  font-weight: 500;
-  color: var(--color-text-muted);
-}
-
-.dashboard-grade-track {
-  height: 6px;
-  background: var(--color-bg-subtle);
-  border-radius: 9999px;
-  overflow: hidden;
-}
-
-.dashboard-grade-track > div {
-  height: 100%;
-  border-radius: 9999px;
-  transition: width var(--transition-normal);
-}
-
-.dashboard-back {
-  width: 100%;
-  margin-top: var(--space-6);
-}
-
 /* ── Results page ── */
 .results-top-grid {
   display: grid;
@@ -2303,11 +2147,6 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .dashboard-summary {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
 }
 
 @media (max-width: 768px) {
@@ -2356,25 +2195,6 @@ body {
 
   .page-content {
     padding: var(--space-6) var(--space-3);
-  }
-
-  .dashboard-content {
-    padding: var(--space-6) var(--space-3);
-  }
-
-  .dashboard-summary {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
-    padding: var(--space-4);
-  }
-
-  .dashboard-modules {
-    padding: var(--space-4);
-  }
-
-  .dashboard-module {
-    padding: var(--space-3);
   }
 
   .welcome-content {
@@ -2466,9 +2286,6 @@ body {
 }
 
 @media (max-width: 480px) {
-  .dashboard-average {
-    font-size: 1.75rem;
-  }
 
   .welcome-title {
     font-size: 1.75rem;
@@ -3277,7 +3094,6 @@ a.btn { text-decoration: none; }
 
 .chart-card .bar-chart { flex: 1; }
 
-
 /* ════════════════════════════════════════════════════════════════
    V3 — Sobriété : pas d'animation, pas de barres colorées,
    logo colorisé, nouvelle grille de saisie
@@ -3293,7 +3109,6 @@ a.btn { text-decoration: none; }
 
 /* ── Plus de barres d'accent colorées ── */
 .section-marker { display: none; }
-.dashboard-summary { border-left-width: 1px; border-left-color: var(--color-border); }
 
 /* ── Logo (PNG blanc utilisé comme masque → couleur selon le thème) ── */
 :root { --logo-color: #0369A1; }
@@ -3627,7 +3442,6 @@ a.btn { text-decoration: none; }
   .ue-header { gap: var(--space-1) var(--space-3); }
 }
 
-
 /* ════════════════════════════════════════════════════════════════
    Typographie : Inter (texte) + Source Serif 4 (titres)
    ═══════════════════════════════════════════════════════════════ */
@@ -3643,8 +3457,7 @@ h1,
 .semester-title,
 .module-name,
 .chart-card-header h2,
-.results-score-title,
-.dashboard-heading h1 {
+.results-score-title {
   font-family: var(--font-serif);
   letter-spacing: -0.01em;
 }
