@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation"
 import Header from "@/components/Header"
 import GradesForm from "@/components/GradesForm"
+import { encodeGrades } from "@/lib/grading"
 
 export default function GradesPage() {
   const router = useRouter()
@@ -11,16 +12,13 @@ export default function GradesPage() {
   const semester = searchParams.get("semester")
 
   const handleSubmit = (gradesData) => {
-    const bytes = new TextEncoder().encode(JSON.stringify(gradesData))
-    const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("")
-    const encodedGrades = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "")
-    router.push(`/results?year=${year}&semester=${semester}&grades=${encodedGrades}`)
+    router.push(`/results?year=${year}&semester=${semester}&grades=${encodeGrades(gradesData)}`)
   }
 
   return (
     <>
       <Header title="Saisie des notes" />
-      <GradesForm year={year} semester={semester} onSubmit={handleSubmit} />
+      <GradesForm key={`${year}-${semester}`} year={year} semester={semester} onSubmit={handleSubmit} />
     </>
   )
 }

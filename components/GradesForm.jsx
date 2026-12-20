@@ -1,350 +1,340 @@
 "use client"
 
-import { useState, useCallback } from "react"
-import { coursesData } from "@/lib/coursesData"
+import { useState, useCallback, useEffect, useMemo } from "react"
+import Link from "next/link"
+import { Info, RotateCcw, Plus, X, Check, ArrowRight } from "lucide-react"
+import { getLevel, getModules, getSemester } from "@/lib/coursesData"
+import {
+  computeModuleAverage, sumPercent, isPercentComplete, formatPercent,
+  isValidGrade, loadDraft, saveDraft, clearDraft,
+} from "@/lib/grading"
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
-// Colors now defined in CSS variables (globals.css) for consistent theming
 const CONTROL_TYPES = [
-  { key: "CI", label: "Contrôle Intermédiaire", abbr: "CI", cssColor: "var(--color-type-ci)", cssBg: "var(--color-type-ci-bg)" },
-  { key: "CC", label: "Contrôle Continu", abbr: "CC", cssColor: "var(--color-type-cc)", cssBg: "var(--color-type-cc-bg)" },
-  { key: "CF", label: "Contrôle Final", abbr: "CF", cssColor: "var(--color-type-cf)", cssBg: "var(--color-type-cf-bg)" },
-  { key: "TP", label: "Travaux Pratiques", abbr: "TP", cssColor: "var(--color-type-tp)", cssBg: "var(--color-type-tp-bg)" },
-  { key: "TD", label: "Travaux Dirigés", abbr: "TD", cssColor: "var(--color-type-td)", cssBg: "var(--color-type-td-bg)" },
+  { key: "CI", label: "Contrôle Intermédiaire", abbr: "CI" },
+  { key: "CC", label: "Contrôle Continu", abbr: "CC" },
+  { key: "CF", label: "Contrôle Final", abbr: "CF" },
+  { key: "TP", label: "Travaux Pratiques", abbr: "TP" },
+  { key: "TD", label: "Travaux Dirigés", abbr: "TD" },
 ]
+const MAX_CONTROLS = 6
 
-// Stable IDs keep the initial server and browser render identical.
-const makeControls = (defs, moduleId) =>
-  defs.map((d, index) => ({ ...d, id: `${moduleId}-control-${index}` }))
-let nextControlId = 0
 const getTypeInfo = (key) => CONTROL_TYPES.find((t) => t.key === key) || CONTROL_TYPES[0]
 
-// ─── Helper ─────────────────────────────────────────────────────────────────────
-const computeAverage = (controls) => {
-  const totalPercent = controls.reduce((s, c) => s + c.percent, 0)
-  if (totalPercent === 0) return null
-  const weighted = controls.reduce((s, c) => s + (parseFloat(c.value) || 0) * c.percent, 0)
-  return weighted / totalPercent
+// Couleurs propres à chaque type (CI, CC, CF, TP, TD), définies dans globals.css
+const typeVars = (key) => {
+  const k = key.toLowerCase()
+  return { "--type-color": `var(--color-type-${k})`, "--type-bg": `var(--color-type-${k}-bg)`, "--type-text": `var(--color-type-${k}-text)` }
 }
 
-const getScoreColor = (score) => {
-  if (score >= 16) return "var(--color-success)"
-  if (score >= 14) return "var(--color-primary)"
-  if (score >= 10) return "var(--color-warning)"
-  return "var(--color-danger)"
+let nextControlId = 0
+const withIds = (defs, code) => defs.map((d, i) => ({ ...d, id: `${code}-c${i}` }))
+
+const buildInitialState = (year, semester) => {
+  const modules = getModules(year, semester)
+  const draft = loadDraft(year, semester)
+  return modules.map((m) => {
+    const saved = draft?.[m.code]
+    const savedValid = Array.isArray(saved) && saved.length > 0 &&
+      saved.every((c) => c && typeof c.type === "string" && Number.isFinite(Number(c.percent)))
+    return {
+      ...m,
+      controls: withIds(savedValid ? saved : m.defaultControls, m.code),
+    }
+  })
 }
 
-// ─── PercentPill ────────────────────────────────────────────────────────────────
-function PercentPill({ value, onChange, color }) {
+const getStatus = (m) => {
+  const total = sumPercent(m.controls)
+  const percentOk = isPercentComplete(total)
+  const filled = m.controls.filter((c) => c.value !== "").length
+  const invalidGrade = m.controls.some((c) => c.value !== "" && !isValidGrade(c.value))
+  const allFilled = filled === m.controls.length
+  return { total, percentOk, invalidGrade, allFilled, filled, ready: percentOk && allFilled && !invalidGrade }
+}
+
+// ─── ControlCell ────────────────────────────────────────────────────────────────
+// Desktop : petite carte (type · % · ×  /  note). Mobile : une seule ligne.
+function ControlCell({ ctrl, moduleCode, moduleName, canDelete, onUpdate, onRemove }) {
+  const info = getTypeInfo(ctrl.type)
+  const invalid = ctrl.value !== "" && !isValidGrade(ctrl.value)
+  const inputId = `grade-${moduleCode}-${ctrl.id}`
+
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+    <div className={`control-cell ${invalid ? "is-invalid" : ""}`} style={typeVars(ctrl.type)}>
+      <select
+        aria-label={`Type de contrôle (${moduleName})`}
+        title={info.label}
+        value={ctrl.type}
+        onChange={(e) => onUpdate(ctrl.id, "type", e.target.value)}
+        className="control-type-select"
+      >
+        {CONTROL_TYPES.map((t) => <option key={t.key} value={t.key}>{t.abbr}</option>)}
+      </select>
+      <label className="control-percent">
+        <input
+          type="number"
+          min="0"
+          max="100"
+          inputMode="decimal"
+          aria-label={`Pondération ${info.abbr} en pourcentage (${moduleName})`}
+          value={ctrl.percent}
+          onWheel={(e) => e.currentTarget.blur()}
+          onChange={(e) => onUpdate(ctrl.id, "percent", Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+          className="control-percent-input"
+        />
+        <span aria-hidden="true">%</span>
+      </label>
+      <button
+        type="button"
+        onClick={() => onRemove(ctrl.id)}
+        aria-label={`Supprimer ${info.label} pour ${moduleName}`}
+        disabled={!canDelete}
+        className="control-delete"
+      >
+        <X size={14} aria-hidden="true" />
+      </button>
+      <label htmlFor={inputId} className="sr-only">{info.label}, {moduleName}, note sur 20</label>
       <input
+        id={inputId}
         type="number"
         min="0"
-        max="100"
-        aria-label="Pondération en pourcentage"
-        value={value}
-        onChange={(e) => onChange(Math.max(0, Math.min(100, Number(e.target.value))))}
-        className="control-percent-input"
-        style={{ borderColor: color + "55", color }}
+        max="20"
+        step="0.25"
+        inputMode="decimal"
+        aria-invalid={invalid || undefined}
+        value={ctrl.value}
+        onWheel={(e) => e.currentTarget.blur()}
+        onChange={(e) => onUpdate(ctrl.id, "value", e.target.value)}
+        placeholder="Note /20"
+        className="control-input"
       />
-      <span className="control-percent-label" style={{ color }}>%</span>
     </div>
-  )
-}
-
-// ─── TypeSelector ───────────────────────────────────────────────────────────────
-function TypeSelector({ value, onChange }) {
-  const info = getTypeInfo(value)
-  return (
-    <select
-      aria-label={`Type de contrôle : ${info.label}`}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className="control-type-select"
-      style={{ borderColor: info.cssColor + "55", background: info.cssBg, color: info.cssColor }}
-    >
-      {CONTROL_TYPES.map((type) => <option key={type.key} value={type.key}>{type.abbr}</option>)}
-    </select>
   )
 }
 
 // ─── ModuleCard ─────────────────────────────────────────────────────────────────
-function ModuleCard({ module, idx, onChange }) {
+function ModuleCard({ module, onChange }) {
   const { controls } = module
-  const totalPercent = controls.reduce((s, c) => s + c.percent, 0)
-  const percentOk = totalPercent === 100
-  const allFilled = controls.every((c) => c.value !== "")
-  const invalidGrade = controls.some((c) => c.value !== "" && (!Number.isFinite(Number(c.value)) || Number(c.value) < 0 || Number(c.value) > 20))
-  const avg = computeAverage(controls)
+  const status = getStatus(module)
 
   const updateControl = useCallback((id, field, val) => {
-    onChange(module.id, controls.map((c) => c.id === id ? { ...c, [field]: val } : c))
-  }, [controls, module.id, onChange])
+    onChange(module.code, controls.map((c) => (c.id === id ? { ...c, [field]: val } : c)))
+  }, [controls, module.code, onChange])
 
   const addControl = () => {
-    if (controls.length >= 6) return
-    onChange(module.id, [...controls, { id: `${module.id}-control-new-${++nextControlId}`, type: "CI", percent: 0, value: "" }])
+    if (controls.length >= MAX_CONTROLS) return
+    onChange(module.code, [...controls, { id: `${module.code}-n${++nextControlId}`, type: "CC", percent: 0, value: "" }])
   }
 
   const removeControl = (id) => {
     if (controls.length <= 1) return
-    onChange(module.id, controls.filter((c) => c.id !== id))
+    onChange(module.code, controls.filter((c) => c.id !== id))
   }
 
-  const isComplete = allFilled && percentOk && !invalidGrade
-
   return (
-    <div
-      className={`module-card ${isComplete ? "complete" : ""}`}
-      style={{ animationDelay: `${idx * 0.04}s` }}
-    >
-      {/* Module header */}
-      <div className="module-header">
-        <div className="module-title">
-          <div className={`module-number ${isComplete ? "complete" : ""}`}>
-            {isComplete ? "✓" : `M${module.id}`}
-          </div>
-          <h3 className="module-name">{module.name}</h3>
-        </div>
+    <article className={`module-card ${status.ready ? "complete" : ""}`} aria-labelledby={`module-${module.code}`}>
+      <header className="module-header">
+        <span className="module-code">{module.code}</span>
+        <h3 className="module-name" id={`module-${module.code}`}>{module.name}</h3>
+        <span className="module-meta">
+          Coef {module.coefficient}{module.credits != null ? ` · ${module.credits} cr.` : ""}
+        </span>
+        {status.ready && (
+          <span className="module-done" title="Module complet">
+            <Check size={14} aria-hidden="true" /><span className="sr-only">Module complet</span>
+          </span>
+        )}
+      </header>
 
-        <div className="module-badges">
-          {/* Coefficient badge (read-only) */}
-          <div className="module-coeff">
-            <span>Coeff.</span>
-            <strong>{module.coefficient}</strong>
-          </div>
-
-          {/* Percent indicator */}
-          <div className={`module-percent ${percentOk ? "ok" : "error"}`}>
-            Σ {totalPercent}%
-            {!percentOk && <span> · À corriger</span>}
-          </div>
-
-          {/* Average badge */}
-          {avg !== null && (
-            <div className="module-average" style={{ borderColor: getScoreColor(avg), color: getScoreColor(avg) }}>
-              Moy: {avg.toFixed(2)}/20
-            </div>
-          )}
-        </div>
+      <div className="control-grid">
+        {controls.map((ctrl) => (
+          <ControlCell
+            key={ctrl.id}
+            ctrl={ctrl}
+            moduleCode={module.code}
+            moduleName={module.name}
+            canDelete={controls.length > 1}
+            onUpdate={updateControl}
+            onRemove={removeControl}
+          />
+        ))}
+        {controls.length < MAX_CONTROLS && (
+          <button type="button" onClick={addControl} className="control-add">
+            <Plus size={14} aria-hidden="true" /> Contrôle
+          </button>
+        )}
       </div>
 
-      {/* Controls grid */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "12px" }}>
-        {controls.map((ctrl) => {
-          const info = getTypeInfo(ctrl.type)
-          return (
-            <div
-              key={ctrl.id}
-              className="control-row"
-            >
-              {/* Left: type + percent */}
-              <div className="control-type-group">
-                <TypeSelector
-                  value={ctrl.type}
-                  onChange={(val) => updateControl(ctrl.id, "type", val)}
-                />
-                <PercentPill
-                  value={ctrl.percent}
-                  onChange={(val) => updateControl(ctrl.id, "percent", val)}
-                  color={info.cssColor}
-                />
-              </div>
-
-              {/* Middle: note input */}
-              <div className="control-input-group">
-                <label id={`control-label-${module.id}-${ctrl.id}`} htmlFor={`grade-${module.id}-${ctrl.id}`} className="control-label">
-                  {info.label}
-                </label>
-                <input
-                  id={`grade-${module.id}-${ctrl.id}`}
-                  type="number"
-                  min="0"
-                  max="20"
-                  step="0.25"
-                  inputMode="decimal"
-                  aria-label={`${info.label}, ${module.name}, note sur 20`}
-                  aria-describedby={`grade-help-${module.id}-${ctrl.id}`}
-                  value={ctrl.value}
-                  onChange={(e) => updateControl(ctrl.id, "value", e.target.value)}
-                  placeholder="0–20"
-                  className="control-input"
-                  style={{ borderColor: ctrl.value !== "" ? info.cssColor + "55" : undefined }}
-                />
-                <span id={`grade-help-${module.id}-${ctrl.id}`} className="sr-only">Saisissez une note entre 0 et 20.</span>
-              </div>
-
-              {/* Right: delete */}
-              <button
-                type="button"
-                onClick={() => removeControl(ctrl.id)}
-                aria-label={`Supprimer ${info.label} pour ${module.name}`}
-                disabled={controls.length <= 1}
-                className="control-delete"
-              >
-                <span aria-hidden="true">×</span>
-              </button>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Add control button */}
-      {controls.length < 6 && (
-        <button
-          type="button"
-          onClick={addControl}
-          className="module-add-control"
-        >
-          <span aria-hidden="true">+</span> Ajouter un contrôle
-        </button>
+      {(status.invalidGrade || !status.percentOk) && (
+        <p className="field-error" role="alert">
+          {status.invalidGrade && "Chaque note doit être comprise entre 0 et 20. "}
+          {!status.percentOk && `Total des pondérations : ${formatPercent(status.total)} % (doit faire 100 %).`}
+        </p>
       )}
-    </div>
+    </article>
   )
 }
 
 // ─── GradesForm ─────────────────────────────────────────────────────────────────
 export default function GradesForm({ year, semester, onSubmit }) {
-  const modules = coursesData[Number(year)]?.[Number(semester)] || []
+  const level = getLevel(year)
+  const semesterMeta = getSemester(year, semester)
+  const [modulesState, setModulesState] = useState(() => buildInitialState(year, semester))
 
-  const [modulesState, setModulesState] = useState(() =>
-    modules.map((m) => ({
-      id: m.id,
-      name: m.name,
-      coefficient: m.coefficient ?? 1,
-      // Use each module's own defaultControls (see lib/coursesData.jsx)
-      controls: makeControls(m.defaultControls || [
-        { type: "CI", percent: 25, value: "" },
-        { type: "CC", percent: 25, value: "" },
-        { type: "CF", percent: 50, value: "" },
-      ], m.id),
-    }))
-  )
-
-  const handleControlsChange = useCallback((moduleId, newControls) => {
-    setModulesState((prev) =>
-      prev.map((m) => (m.id === moduleId ? { ...m, controls: newControls } : m))
+  // Sauvegarde automatique du brouillon
+  useEffect(() => {
+    if (modulesState.length === 0) return
+    const draft = Object.fromEntries(
+      modulesState.map((m) => [m.code, m.controls.map(({ type, percent, value }) => ({ type, percent, value }))])
     )
+    saveDraft(year, semester, draft)
+  }, [modulesState, year, semester])
+
+  const handleControlsChange = useCallback((code, newControls) => {
+    setModulesState((prev) => prev.map((m) => (m.code === code ? { ...m, controls: newControls } : m)))
   }, [])
 
-  // Validation
-  const moduleStatuses = modulesState.map((m) => {
-    const totalPercent = m.controls.reduce((s, c) => s + c.percent, 0)
-    const allFilled = m.controls.every((c) => c.value !== "")
-    const invalidGrade = m.controls.some((c) => c.value !== "" && (!Number.isFinite(Number(c.value)) || Number(c.value) < 0 || Number(c.value) > 20))
-    return { percentOk: totalPercent === 100, allFilled, invalidGrade, ready: totalPercent === 100 && allFilled && !invalidGrade }
-  })
+  const handleReset = () => {
+    if (!window.confirm("Effacer toutes les notes saisies pour ce semestre ?")) return
+    clearDraft(year, semester)
+    setModulesState(getModules(year, semester).map((m) => ({ ...m, controls: withIds(m.defaultControls, `${m.code}-r${++nextControlId}`) })))
+  }
 
-  const completedCount = moduleStatuses.filter((s) => s.ready).length
-  const isComplete = completedCount === modulesState.length
-  const progress = modulesState.length > 0 ? (completedCount / modulesState.length) * 100 : 0
+  const statuses = useMemo(() => modulesState.map(getStatus), [modulesState])
+  const completedCount = statuses.filter((s) => s.ready).length
+  const total = modulesState.length
+  const isComplete = total > 0 && completedCount === total
+  const progress = total > 0 ? (completedCount / total) * 100 : 0
 
-  const handleSubmit = () => {
-    if (!isComplete) return
-    const finalData = modulesState.map((m) => {
-      const avg = computeAverage(m.controls) ?? 0
-      return {
-        name: m.name,
-        coefficient: m.coefficient,
-        controls: m.controls.map((c) => ({
-          type: c.type,
-          label: getTypeInfo(c.type).label,
-          percent: c.percent,
-          value: parseFloat(c.value) || 0,
-        })),
-        average: avg,
-        // Legacy compat
-        note1: { name: getTypeInfo(m.controls[0]?.type).label, value: parseFloat(m.controls[0]?.value) || 0, percent: m.controls[0]?.percent || 0 },
-        note2: { name: getTypeInfo(m.controls[1]?.type).label, value: parseFloat(m.controls[1]?.value) || 0, percent: m.controls[1]?.percent || 0 },
-      }
-    })
-    onSubmit(finalData)
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (!isComplete) {
+      // Saut direct (sans animation) vers le premier champ à compléter
+      const firstIncomplete = modulesState[statuses.findIndex((s) => !s.ready)]
+      const card = document.getElementById(`module-${firstIncomplete?.code}`)?.closest(".module-card")
+      const field = card?.querySelector(".control-input[aria-invalid='true'], .control-input:placeholder-shown") ?? card?.querySelector("input")
+      card?.scrollIntoView({ block: "center" })
+      field?.focus({ preventScroll: true })
+      return
+    }
+    onSubmit(modulesState.map((m) => ({
+      code: m.code,
+      name: m.name,
+      ue: m.ue,
+      coefficient: m.coefficient,
+      credits: m.credits,
+      average: computeModuleAverage(m.controls) ?? 0,
+      controls: m.controls.map((c) => ({
+        type: c.type,
+        label: getTypeInfo(c.type).label,
+        percent: Number(c.percent),
+        value: parseFloat(c.value) || 0,
+      })),
+    })))
+  }
+
+  // ── État vide (niveau non disponible / paramètres invalides) ──
+  if (!semesterMeta || total === 0) {
+    return (
+      <main className="page-container">
+        <div className="error-state" role="alert">
+          <h1>Programme indisponible</h1>
+          <p>Les modules de ce niveau ne sont pas encore disponibles. Choisissez un autre niveau ou semestre.</p>
+          <Link className="btn btn-primary" href="/semesters">Choisir un autre semestre</Link>
+        </div>
+      </main>
+    )
   }
 
   return (
-    <div className="page-container">
-      <div className="grades-form">
-        {/* Header */}
+    <main className="page-container">
+      <form className="grades-form" onSubmit={handleSubmit} noValidate>
         <div className="page-header">
           <span className="badge badge-primary">Étape 2 sur 3</span>
-          <h1>Saisir vos <span className="accent">notes</span></h1>
-          <p>Année {year} · Semestre {semester} · {modules.length} modules</p>
+          <h1>Saisissez vos <span className="accent">notes</span></h1>
+          <p>
+            {level?.code} · {semesterMeta.code} · {total} modules
+            {semesterMeta.credits ? ` · ${semesterMeta.credits} crédits` : ""}
+          </p>
         </div>
 
-        {/* Legend */}
-        <div className="legend-panel card">
-          <p className="legend-title">Types de contrôles disponibles</p>
-          <div className="legend-items">
+        {!semesterMeta.weightsVerified && (
+          <div className="notice notice-info" role="note">
+            <Info size={18} aria-hidden="true" />
+            <p>
+              Les pondérations proposées sont <strong>indicatives</strong>. Ajustez le type et le pourcentage
+              de chaque contrôle selon la fiche de votre module.
+            </p>
+          </div>
+        )}
+
+        <div className="form-toolbar">
+          <p className="legend-line">
             {CONTROL_TYPES.map((t) => (
-              <span
-                key={t.key}
-                className="legend-item"
-                style={{ borderColor: t.cssColor + "33", background: t.cssBg, color: t.cssColor }}
-              >
-                <strong>{t.abbr}</strong> – {t.label}
+              <span key={t.key} className="legend-type" style={typeVars(t.key)}>
+                <strong>{t.abbr}</strong> {t.label}
               </span>
             ))}
+          </p>
+          <div className="form-toolbar-row">
+            <span className="autosave-hint">Enregistrement automatique sur cet appareil</span>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={handleReset}>
+              <RotateCcw size={14} aria-hidden="true" /> Tout effacer
+            </button>
           </div>
         </div>
 
-        {/* Progress bar */}
-        <div className="progress-panel card">
-          <div className="progress-header">
-            <span className="progress-title">Progression</span>
-            <span className="progress-count">
-              {completedCount} / {modulesState.length} modules complétés
-            </span>
-          </div>
-          <div className="progress-bar" role="progressbar" aria-label="Progression de la saisie des modules" aria-valuemin={0} aria-valuemax={modulesState.length} aria-valuenow={completedCount}>
-            <div className="progress-bar-fill" style={{ width: `${progress}%`, background: isComplete ? "var(--color-primary)" : undefined }} />
-          </div>
-          {/* Per-module status dots */}
-          <div className="progress-dots">
-            {moduleStatuses.map((s, i) => (
-              <div
-                key={i}
-                title={modulesState[i].name}
-                className={`progress-dot ${s.ready ? "success" : s.percentOk ? "warning" : "danger"}`}
-              />
-            ))}
-          </div>
-        </div>
+        {semesterMeta.ues.map((u) => {
+          const ueModules = modulesState.filter((m) => m.ue === u.code)
+          return (
+            <section key={u.code} className="ue-section" aria-labelledby={`ue-${u.code}`}>
+              <header className="ue-header">
+                <div className="ue-title">
+                  <span className="ue-code">{u.code}</span>
+                  <h2 id={`ue-${u.code}`}>UE {u.type}</h2>
+                </div>
+                <div className="ue-meta">
+                  <span>Coef {u.coefficient}</span>
+                  {u.credits != null && <span>{u.credits} crédits</span>}
+                </div>
+              </header>
+              <div className="ue-modules">
+                {ueModules.map((m) => (
+                  <ModuleCard key={m.code} module={m} onChange={handleControlsChange} />
+                ))}
+              </div>
+            </section>
+          )
+        })}
 
-        {/* Modules */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "16px", marginBottom: "24px" }}>
-          {modulesState.map((m, idx) => (
-            <ModuleCard key={m.id} module={m} idx={idx} onChange={handleControlsChange} />
-          ))}
-          {moduleStatuses.some((status) => status.invalidGrade) && (
-            <p className="feedback-message feedback-error" role="alert">Chaque note doit être comprise entre 0 et 20.</p>
-          )}
-          {moduleStatuses.some((status) => !status.percentOk) && (
-            <p className="feedback-message feedback-warning" role="status">Le total des pondérations doit être égal à 100 % pour chaque module.</p>
-          )}
-        </div>
-
-        {/* Submit */}
-        <div>
-          <button
-            onClick={handleSubmit}
-            disabled={!isComplete}
-            className="btn btn-primary btn-lg submit-button"
-          >
+        {/* Barre d'action collante */}
+        <div className="grades-sticky-bar">
+          <div className="sticky-progress">
+            <div className="sticky-progress-text">
+              <span><strong>{completedCount}</strong> / {total} modules complétés</span>
+              {isComplete && <span className="sticky-ready">Prêt — votre moyenne vous attend</span>}
+            </div>
+            <div
+              className="progress-bar"
+              role="progressbar"
+              aria-label="Modules complétés"
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={completedCount}
+            >
+              <div className="progress-bar-fill" style={{ width: `${progress}%` }} />
+            </div>
+          </div>
+          <button type="submit" className="btn btn-primary sticky-submit" aria-disabled={!isComplete}>
             {isComplete ? (
-              <>
-                <span>Voir mon tableau de résultats</span>
-                <span aria-hidden="true">→</span>
-              </>
+              <>Voir mes résultats <ArrowRight size={18} aria-hidden="true" /></>
             ) : (
-              <span>
-                Complétez toutes les notes pour continuer ({completedCount}/{modulesState.length})
-                {moduleStatuses.some((s) => !s.percentOk) && " · Vérifiez que Σ% = 100 pour chaque module"}
-              </span>
+              <>Compléter le module suivant</>
             )}
           </button>
         </div>
-      </div>
-    </div>
+      </form>
+    </main>
   )
 }
