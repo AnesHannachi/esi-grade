@@ -727,65 +727,492 @@ body {
   height: 20px;
 }
 
-/* ── Selection cards ── */
-.selection-grid {
-  display: grid;
-  gap: var(--space-3);
+/* ── Selection Section ── */
+.selection-section {
+  width: 100%;
+  max-width: 900px;
+  margin-bottom: var(--space-8);
 }
 
-/* Exactly 4 columns on desktop for years */
-.selection-grid-years {
+.section-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.section-heading h2 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+}
+
+.section-hint {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* ── Selection Grids ── */
+.selection-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Years Grid - 4 columns on desktop */
+.years-grid {
   grid-template-columns: repeat(4, 1fr);
 }
 
-/* Exactly 2 columns on desktop for semesters */
-.selection-grid-semesters {
+/* Semesters Grid - 2 columns on desktop */
+.semesters-grid {
   grid-template-columns: repeat(2, 1fr);
 }
 
-.selection-card {
+/* ── Year Cards ── */
+.year-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-5);
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
   background: var(--color-bg-elevated);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   cursor: pointer;
   text-align: left;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+  transition: all var(--transition-normal);
+  overflow: hidden;
+  min-height: 140px;
 }
 
-.selection-card:hover {
-  border-color: var(--color-primary);
+.year-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--card-color);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: opacity var(--transition-fast), transform var(--transition-normal);
+}
+
+.year-card:hover {
+  border-color: var(--card-color);
   box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
-.selection-card.is-selected {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light);
-  box-shadow: 0 0 0 1px var(--color-primary);
+.year-card:hover::before {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
-.selection-card:focus-visible {
-  outline: 2px solid var(--color-primary);
+.year-card.selected {
+  border-color: var(--card-color);
+  background: var(--card-bg);
+  box-shadow: 0 0 0 1px var(--card-color), var(--shadow-md);
+}
+
+.year-card.selected::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.year-card:focus-visible {
+  outline: 2px solid var(--card-color);
   outline-offset: 2px;
 }
 
-.selection-card-title {
+.card-icon {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  color: var(--card-color);
+  transition: all var(--transition-fast);
+}
+
+.year-card:hover .card-icon,
+.year-card.selected .card-icon {
+  background: var(--card-color);
+  color: var(--color-text-inverse);
+  transform: scale(1.05);
+}
+
+.year-number {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.card-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+.card-title {
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--color-text);
+  margin-bottom: var(--space-1);
 }
 
-.selection-card-desc {
+.card-desc {
   font-size: 0.8125rem;
   color: var(--color-text-secondary);
   line-height: 1.5;
 }
 
-.selection-continue {
-  min-height: 48px;
+.card-check {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--card-color);
+  color: var(--color-text-inverse);
+  animation: pop-in 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-border {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
+  pointer-events: none;
+}
+
+.year-card.selected .card-border {
+  border-color: var(--card-color);
+}
+
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.5); }
+  50% { transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ── Semester Cards ── */
+.semester-card-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--transition-normal);
+  overflow: hidden;
+  min-height: 100px;
+}
+
+.semester-card-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--card-color);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: opacity var(--transition-fast), transform var(--transition-normal);
+}
+
+.semester-card-item:hover {
+  border-color: var(--card-color);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.semester-card-item:hover::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.semester-card-item.selected {
+  border-color: var(--card-color);
+  background: var(--card-bg);
+  box-shadow: 0 0 0 1px var(--card-color), var(--shadow-md);
+}
+
+.semester-card-item.selected::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.semester-card-item:focus-visible {
+  outline: 2px solid var(--card-color);
+  outline-offset: 2px;
+}
+
+.semester-icon {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  color: var(--card-color);
+  transition: all var(--transition-fast);
+}
+
+.semester-card-item:hover .semester-icon,
+.semester-card-item.selected .semester-icon {
+  background: var(--card-color);
+  color: var(--color-text-inverse);
+  transform: scale(1.05);
+}
+
+.semester-content {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+}
+
+.semester-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.semester-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.semester-badge {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--card-color);
+  background: var(--card-bg);
+  border: 1px solid var(--card-color);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.semester-desc {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.semester-check {
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--card-color);
+  color: var(--color-text-inverse);
+  animation: pop-in 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.semester-border {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
+  pointer-events: none;
+}
+
+.semester-card-item.selected .semester-border {
+  border-color: var(--card-color);
+}
+
+/* ── Actions Row ── */
+.actions-row {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-6);
+  width: 100%;
+  max-width: 900px;
+  justify-content: center;
+}
+
+/* ── Selection Summary ── */
+.selection-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-primary-light);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin-top: var(--space-4);
+  max-width: 900px;
+  width: 100%;
+}
+
+.selection-summary strong {
+  color: var(--color-primary-text);
+}
+
+.selection-summary .separator {
+  color: var(--color-text-muted);
+}
+
+/* ── Responsive for Selection ── */
+@media (max-width: 1024px) {
+  .years-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .semesters-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .years-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .semesters-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .semester-card-item {
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    padding: var(--space-4);
+    min-height: auto;
+  }
+
+  .semester-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .semester-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  .semester-check {
+    position: static;
+    transform: none;
+    margin-top: var(--space-2);
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 640px) {
+  .years-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+
+  .year-card {
+    padding: var(--space-4) var(--space-3);
+    min-height: 120px;
+  }
+
+  .card-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .year-number {
+    font-size: 1rem;
+  }
+
+  .semesters-grid {
+    gap: var(--space-3);
+  }
+
+  .semester-card-item {
+    padding: var(--space-4);
+  }
+
+  .semester-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .actions-row {
+    flex-direction: column;
+  }
+
+  .actions-row .btn {
+    width: 100%;
+  }
+}
+
+/* Keep 2 columns for years even on small mobile */
+@media (max-width: 480px) {
+  .years-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-2);
+  }
+
+  .year-card {
+    padding: var(--space-3) var(--space-2);
+    min-height: 100px;
+  }
+
+  .card-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .year-number {
+    font-size: 0.875rem;
+  }
+
+  .card-title {
+    font-size: 0.875rem;
+  }
+
+  .card-desc {
+    font-size: 0.75rem;
+  }
 }
 
 /* ── Page layout ── */

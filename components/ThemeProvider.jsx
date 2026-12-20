@@ -15,21 +15,20 @@ function getInitialTheme() {
   return localStorage.getItem("esi-grade-theme") || "system"
 }
 
-function getInitialResolvedTheme() {
+function resolveTheme(theme) {
   if (typeof window === "undefined") return "dark"
-  const stored = localStorage.getItem("esi-grade-theme") || "system"
-  if (stored === "system") {
+  if (theme === "system") {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
   }
-  return stored
+  return theme
 }
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(getInitialTheme)
-  const [resolvedTheme, setResolvedTheme] = useState(getInitialResolvedTheme)
+  const [resolvedTheme, setResolvedTheme] = useState(() => resolveTheme(getInitialTheme()))
   const [mounted, setMounted] = useState(false)
 
-  // Apply theme to document on mount and when resolvedTheme changes
+  // Apply theme to document whenever resolvedTheme changes
   useEffect(() => {
     const root = document.documentElement
     root.setAttribute("data-theme", resolvedTheme)
@@ -41,15 +40,14 @@ export function ThemeProvider({ children }) {
     setMounted(true)
   }, [])
 
-  // Listen for system theme changes
+  // Listen for system theme changes (only matters when theme === "system")
   useEffect(() => {
     if (!mounted) return
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)")
     const handleChange = () => {
       if (theme === "system") {
-        const newResolved = mediaQuery.matches ? "dark" : "light"
-        setResolvedTheme(newResolved)
+        setResolvedTheme(mediaQuery.matches ? "dark" : "light")
       }
     }
 
@@ -63,17 +61,26 @@ export function ThemeProvider({ children }) {
     localStorage.setItem("esi-grade-theme", theme)
   }, [theme, mounted])
 
+  // Update resolvedTheme immediately when theme changes (not "system")
+  const updateResolvedTheme = useCallback((newTheme) => {
+    setResolvedTheme(resolveTheme(newTheme))
+  }, [])
+
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
       const themes = ["light", "dark", "system"]
       const currentIndex = themes.indexOf(prev)
-      return themes[(currentIndex + 1) % themes.length]
+      const nextTheme = themes[(currentIndex + 1) % themes.length]
+      // Update resolvedTheme immediately for instant UI change
+      updateResolvedTheme(nextTheme)
+      return nextTheme
     })
-  }, [])
+  }, [updateResolvedTheme])
 
   const setThemeExplicit = useCallback((t) => {
     setTheme(t)
-  }, [])
+    updateResolvedTheme(t)
+  }, [updateResolvedTheme])
 
   return (
     <ThemeContext.Provider value={{ theme, resolvedTheme, toggleTheme, setTheme: setThemeExplicit, mounted }}>
