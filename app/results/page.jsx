@@ -1,9 +1,23 @@
 "use client"
 
 import { Suspense } from "react"
+import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import Header from "@/components/Header"
 import ResultsCard from "@/components/ResultsCard"
+import { decodeGrades } from "@/lib/grading"
+
+const inRange = (n, min, max) => Number.isFinite(Number(n)) && Number(n) >= min && Number(n) <= max
+
+const isValidPayload = (grades) =>
+  Array.isArray(grades) && grades.length > 0 && grades.every((g) => {
+    const controlsValid = g?.controls == null || (
+      Array.isArray(g.controls) && g.controls.length > 0 &&
+      g.controls.every((c) => c && inRange(c.value, 0, 20) && inRange(c.percent, 0, 100))
+    )
+    return g && typeof g.name === "string" && g.name.trim().length > 0 &&
+      inRange(g.average, 0, 20) && Number(g.coefficient ?? 1) > 0 && controlsValid
+  })
 
 function ResultsContent() {
   const searchParams = useSearchParams()
@@ -12,34 +26,15 @@ function ResultsContent() {
   const gradesParam = searchParams.get("grades")
 
   let grades = []
-  let average = "0.00"
   let dataError = null
 
   if (!year || !semester || !gradesParam) {
     dataError = "Les résultats sont incomplets. Revenez à la saisie des notes pour démarrer un calcul."
   } else {
     try {
-      const base64 = gradesParam.replace(/-/g, "+").replace(/_/g, "/")
-      const paddedBase64 = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")
-      const binary = atob(paddedBase64)
-      const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
-      const decodedGrades = JSON.parse(new TextDecoder().decode(bytes))
-      const validGrades = Array.isArray(decodedGrades) && decodedGrades.length > 0 && decodedGrades.every((grade) => {
-        const controlsValid = grade?.controls == null || (
-          Array.isArray(grade.controls) && grade.controls.length > 0 && grade.controls.every((control) =>
-            control && Number.isFinite(Number(control.value)) && Number(control.value) >= 0 && Number(control.value) <= 20 &&
-            Number.isFinite(Number(control.percent)) && Number(control.percent) >= 0 && Number(control.percent) <= 100
-          )
-        )
-        return grade && typeof grade.name === "string" && grade.name.trim().length > 0 && Number.isFinite(Number(grade.average)) &&
-          Number(grade.average) >= 0 && Number(grade.average) <= 20 &&
-          Number.isFinite(Number(grade.coefficient ?? 1)) && Number(grade.coefficient ?? 1) > 0 && controlsValid
-      })
-      if (!validGrades) throw new Error("Invalid grade payload")
-      grades = decodedGrades
-      const totalWeighted = grades.reduce((sum, grade) => sum + Number(grade.average) * Number(grade.coefficient ?? 1), 0)
-      const totalCoeff = grades.reduce((sum, grade) => sum + Number(grade.coefficient ?? 1), 0)
-      average = (totalCoeff > 0 ? totalWeighted / totalCoeff : 0).toFixed(2)
+      const decoded = decodeGrades(gradesParam)
+      if (!isValidPayload(decoded)) throw new Error("Invalid grade payload")
+      grades = decoded.map((g) => ({ ...g, average: Number(g.average), coefficient: Number(g.coefficient ?? 1) }))
     } catch {
       dataError = "Les données des notes sont illisibles ou invalides. Revenez à la saisie et réessayez."
     }
@@ -52,9 +47,9 @@ function ResultsContent() {
         <main className="error-state" role="alert">
           <h1>Résultats indisponibles</h1>
           <p>{dataError}</p>
-          <a className="btn btn-primary" href="/semesters">Recommencer un calcul</a>
+          <Link className="btn btn-primary" href="/semesters">Recommencer un calcul</Link>
         </main>
-      ) : <ResultsCard year={year} semester={semester} grades={grades} average={average} />}
+      ) : <ResultsCard year={year} semester={semester} grades={grades} />}
     </>
   )
 }
