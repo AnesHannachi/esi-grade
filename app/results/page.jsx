@@ -1,10 +1,10 @@
 "use client"
 
 import { Suspense, useMemo } from "react"
-import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import Header from "@/components/Header"
 import ResultsCard from "@/components/ResultsCard"
+import { IncompleteReport, MissingProgramReport } from "@/components/ErrorReport"
 import { computeSemesterReport, getModuleStatus, loadModules } from "@/lib/grading"
 
 function ResultsContent() {
@@ -13,28 +13,20 @@ function ResultsContent() {
   const semester = searchParams.get("semester")
 
   // Tout est relu depuis le navigateur puis recalculé : aucune moyenne ne vient de l'URL
-  const { report, known } = useMemo(() => {
+  const { modules, report } = useMemo(() => {
     const modules = loadModules(year, semester)
     const complete = modules.length > 0 && modules.every((m) => getModuleStatus(m).ready)
-    return { known: modules.length > 0, report: complete ? computeSemesterReport(year, semester, modules) : null }
+    return { modules, report: complete ? computeSemesterReport(year, semester, modules) : null }
   }, [year, semester])
 
   return (
     <>
       <Header title="Résultats" />
-      {report ? <ResultsCard year={year} semester={semester} report={report} /> : (
-        <main className="error-state">
-          <h1>Résultats indisponibles</h1>
-          <p>
-            {known
-              ? "Les notes de ce semestre ne sont pas toutes saisies sur cet appareil. Complétez-les pour voir vos résultats."
-              : "Ce semestre n'existe pas ou n'est pas encore disponible."}
-          </p>
-          <Link className="btn btn-primary" href={known ? `/grades?year=${year}&semester=${semester}` : "/semesters"}>
-            {known ? "Compléter mes notes" : "Choisir un semestre"}
-          </Link>
-        </main>
-      )}
+      {report
+        ? <ResultsCard year={year} semester={semester} report={report} />
+        : modules.length > 0
+          ? <IncompleteReport year={year} semester={semester} modules={modules} />
+          : <MissingProgramReport year={year} semester={semester} />}
     </>
   )
 }

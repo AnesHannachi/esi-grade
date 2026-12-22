@@ -1,8 +1,8 @@
 "use client"
 
 import { useState, useCallback, useEffect, useMemo } from "react"
-import Link from "next/link"
 import { Info, RotateCcw, Plus, X, Check, ArrowRight } from "lucide-react"
+import { MissingProgramReport } from "@/components/ErrorReport"
 import { getLevel, getModules, getSemester } from "@/lib/coursesData"
 import {
   CONTROL_LABELS, getModuleStatus as getStatus, formatPercent, isValidGrade,
@@ -192,17 +192,7 @@ export default function GradesForm({ year, semester, onSubmit }) {
   }
 
   // ── État vide (niveau non disponible / paramètres invalides) ──
-  if (!semesterMeta || total === 0) {
-    return (
-      <main className="page-container">
-        <div className="error-state" role="alert">
-          <h1>Programme indisponible</h1>
-          <p>Les modules de ce niveau ne sont pas encore disponibles. Choisissez un autre niveau ou semestre.</p>
-          <Link className="btn btn-primary" href="/semesters">Choisir un autre semestre</Link>
-        </div>
-      </main>
-    )
-  }
+  if (!semesterMeta || total === 0) return <MissingProgramReport year={year} semester={semester} />
 
   return (
     <main className="page-container">
