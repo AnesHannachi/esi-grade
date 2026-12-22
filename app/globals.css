@@ -17,71 +17,71 @@
 
   --color-text: #111827;
   --color-text-secondary: #475569;
-  --color-text-muted: #9CA3AF;
+  --color-text-muted: #5B6778;
   --color-text-inverse: #F9FAFB;
 
-  --color-primary: #0284C7;
-  --color-primary-hover: #0369A1;
+  --color-primary: #0369A1;
+  --color-primary-hover: #075985;
   --color-primary-light: #E0F2FE;
-  --color-primary-text: #0284C7;
+  --color-primary-text: #0369A1;
 
   --color-secondary: #14B8A6;
   --color-secondary-hover: #0D9488;
   --color-secondary-light: #CCFBF1;
-  --color-secondary-text: #0F9D78;
+  --color-secondary-text: #0F766E;
 
   --color-success: #14B8A6;
   --color-success-hover: #0D9488;
   --color-success-light: #D1FAE5;
-  --color-success-text: #0F9D78;
+  --color-success-text: #0F766E;
 
   --color-warning: #F59E0B;
   --color-warning-hover: #D97706;
   --color-warning-light: #FEF3C7;
-  --color-warning-text: #D97706;
+  --color-warning-text: #A34A08;
 
   --color-danger: #EF4444;
   --color-danger-hover: #DC2626;
   --color-danger-light: #FEE2E2;
-  --color-danger-text: #DC2626;
+  --color-danger-text: #B91C1C;
 
   --color-info: #38BDF8;
   --color-info-light: #E0F2FE;
-  --color-info-text: #0284C7;
+  --color-info-text: #0369A1;
 
   --color-secondary-info: #A78BFA;
   --color-secondary-info-light: #F3E8FF;
-  --color-secondary-info-text: #7C3AED;
+  --color-secondary-info-text: #6D28D9;
 
   /* Control type colors - balanced palette */
   --color-type-ci: #A78BFA;
   --color-type-ci-bg: #F3E8FF;
-  --color-type-ci-text: #7C3AED;
+  --color-type-ci-text: #6D28D9;
 
   --color-type-cc: #38BDF8;
   --color-type-cc-bg: #E0F2FE;
-  --color-type-cc-text: #0284C7;
+  --color-type-cc-text: #0369A1;
 
   --color-type-cf: #14B8A6;
   --color-type-cf-bg: #CCFBF1;
-  --color-type-cf-text: #0F9D78;
+  --color-type-cf-text: #0F766E;
 
   --color-type-tp: #10B981;
   --color-type-tp-bg: #D1FAE5;
-  --color-type-tp-text: #059669;
+  --color-type-tp-text: #047857;
 
   --color-type-td: #F59E0B;
   --color-type-td-bg: #FEF3C7;
-  --color-type-td-text: #D97706;
+  --color-type-td-text: #A34A08;
 
   /* ── Level colors (cartes d'année) ── */
-  --level-1: #2563EB;
+  --level-1: #1D4ED8;
   --level-1-bg: #DBEAFE;
   --level-2: #7C3AED;
   --level-2-bg: #EDE9FE;
-  --level-3: #0D9488;
+  --level-3: #0F766E;
   --level-3-bg: #CCFBF1;
-  --level-4: #D97706;
+  --level-4: #A34A08;
   --level-4-bg: #FEF3C7;
 
   /* ── Spacing scale (4px base) ── */
@@ -2628,9 +2628,7 @@ a.btn { text-decoration: none; }
   gap: var(--space-4);
   margin-top: var(--space-6);
   padding: var(--space-3) var(--space-4);
-  background: color-mix(in srgb, var(--color-bg-elevated) 92%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--color-bg-elevated);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
@@ -2868,8 +2866,7 @@ a.btn { text-decoration: none; }
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px dashed var(--color-danger);
-  opacity: 0.5;
+  border-top: 1px dashed color-mix(in srgb, var(--color-danger) 50%, transparent);
   pointer-events: none;
 }
 
@@ -3558,4 +3555,36 @@ h1,
   .nf-report th,
   .nf-report td { padding: var(--space-3); }
   .nf-actions .btn { width: 100%; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Contrastes du mode clair (WCAG AA : texte 4.5:1, champs 3:1)
+   ═══════════════════════════════════════════════════════════════ */
+:root:not([data-theme="dark"]) {
+  & .control-cell .control-input { border-color: #7C8899; }
+
+  & .control-cell :is(.control-type-select, .control-percent-input, .control-input.is-filled) {
+    border-color: color-mix(in srgb, var(--type-text) 75%, transparent);
+  }
+
+  & .control-cell .control-input:focus { border-color: var(--color-primary); }
+  & .control-cell .control-input.is-invalid { border-color: var(--color-danger-text); }
+
+  /* Désactivé : fond gris plutôt que transparence, le texte reste lisible */
+  & .btn-primary:disabled {
+    opacity: 1;
+    background: var(--color-border);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-secondary);
+  }
+
+  & .selection-section.is-locked .semesters-grid { opacity: 1; }
+
+  & :is(.year-card, .semester-card-item):disabled {
+    opacity: 1;
+    background: var(--color-bg-subtle);
+
+    & :is(.card-title, .card-cycle, .card-desc, .semester-title, .semester-desc) { color: var(--color-text-muted); }
+    & :is(.card-icon, .semester-icon) { background: var(--color-border); }
+  }
 }

@@ -60,7 +60,7 @@ function BarChart({ grades }) {
           const color = getScoreColor(g.average)
           return (
             <div key={i} className="bar-chart-col" title={`${g.name} — ${g.average.toFixed(2)}/20`}>
-              <span className="bar-chart-value" style={{ color }}>{g.average.toFixed(1)}</span>
+              <span className="bar-chart-value" style={{ color: getScoreText(g.average) }}>{g.average.toFixed(1)}</span>
               <div
                 className="bar-chart-bar"
                 style={{
@@ -247,7 +247,7 @@ export default function ResultsCard({ year, semester, report }) {
                       {u.credits != null && (
                         <span className="ue-result-meta">{u.creditsEarned}/{u.credits} cr.</span>
                       )}
-                      <strong style={{ color: getScoreColor(u.average) }}>{u.average.toFixed(2)}</strong>
+                      <strong style={{ color: getScoreText(u.average) }}>{u.average.toFixed(2)}</strong>
                     </div>
                   </div>
                   <ul className="ue-result-modules">
@@ -256,7 +256,7 @@ export default function ResultsCard({ year, semester, report }) {
                         <span className="ue-result-module-code">{m.code}</span>
                         <span className="ue-result-module-name">{m.name}</span>
                         <span className="ue-result-module-coef">×{m.coefficient}</span>
-                        <span className="ue-result-module-grade" style={{ color: getScoreColor(m.average) }}>
+                        <span className="ue-result-module-grade" style={{ color: getScoreText(m.average) }}>
                           {m.average.toFixed(2)}
                         </span>
                       </li>
