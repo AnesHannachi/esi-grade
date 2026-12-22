@@ -7,7 +7,7 @@ Saisissez vos notes de contrôle, obtenez vos moyennes par module, par UE et par
 
 - **Programme officiel par niveau** : 1CP (S1, S2), 2CP (S3, S4) et 1CS (S1, S2), organisé en UE (fondamentale, méthodologique, transversale, découverte) avec codes de modules, coefficients et crédits. La 2CS est annoncée comme bientôt disponible.
 - **Saisie des notes par UE** : chaque module propose ses contrôles par défaut (CI, CC, CF, TP, TD), chacun avec sa couleur. Le type et la pondération de chaque contrôle sont modifiables, et on peut en ajouter jusqu'à 6.
-- **Sauvegarde automatique** : les notes sont conservées dans le navigateur (`localStorage`) et survivent à un rafraîchissement. Un bouton « Tout effacer » remet le semestre à zéro.
+- **Sauvegarde automatique** : les notes sont conservées dans le navigateur (`localStorage`) et survivent à un rafraîchissement. Elles ne sont jamais envoyées ni placées dans l'URL. Un bouton « Tout effacer » remet le semestre à zéro.
 - **Validation** : notes entre 0 et 20, total des pondérations égal à 100 %. Le bouton « Compléter le module suivant » amène directement au premier champ manquant.
 - **Résultats** :
   - moyenne générale et mention ;
@@ -15,7 +15,7 @@ Saisissez vos notes de contrôle, obtenez vos moyennes par module, par UE et par
   - moyenne de chaque UE et crédits acquis estimés selon la règle LMD ;
   - graphiques animés (notes par module, profil radar, distribution des notes).
 - **Export** : relevé en Excel (`.xlsx` : résumé, UE, détail, classement) ou en PDF (A4).
-- **Thème clair / sombre** : choix mémorisé, mode clair par défaut.
+- **Thème clair / sombre** : choix mémorisé, mode sombre par défaut.
 - **Responsive** : interface pensée pour mobile (zones tactiles de 44px, pas de zoom automatique sur iOS) et pour desktop.
 
 > Les crédits affichés sont une estimation. Seule la délibération officielle fait foi.
@@ -48,7 +48,7 @@ npm run lint    # vérification ESLint
 | `/` | Accueil |
 | `/semesters` | Choix du niveau et du semestre |
 | `/grades?year=…&semester=…` | Saisie des notes |
-| `/results?year=…&semester=…&grades=…` | Résultats (les notes sont encodées dans l'URL) |
+| `/results?year=…&semester=…` | Résultats, calculés à partir des notes gardées dans le navigateur |
 
 ## Structure du projet
 
@@ -67,7 +67,7 @@ components/
   WelcomeCard.jsx      Contenu de l'accueil
 lib/
   coursesData.jsx      Programme : niveaux, semestres, UE, modules
-  grading.js           Calculs (moyennes, UE, crédits), mentions, brouillon, encodage URL
+  grading.js           Calculs (moyennes, UE, crédits), mentions, brouillon local
   exportUtils.js       Exports Excel et PDF
 ```
 
