@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { exportToExcel, exportToPDF } from "@/lib/exportUtils"
 import { getPeriodLabel } from "@/lib/coursesData"
-import { computeSemesterReport, getMention, getScoreColor, getScoreBg, getScoreText, PASS_MARK } from "@/lib/grading"
+import { getMention, getScoreColor, getScoreBg, getScoreText, PASS_MARK } from "@/lib/grading"
 import { FileSpreadsheet, FileText, PencilLine, LayoutGrid, Home, CheckCircle2, AlertTriangle } from "lucide-react"
 
 /** Passe à true peu après le montage : déclenche les animations du tableau de bord. */
@@ -127,8 +127,8 @@ function RadarChart({ grades, size = 240 }) {
 }
 
 /* ══════════════════════════════════════════ MAIN COMPONENT ══════════════════════════════════════════ */
-export default function ResultsCard({ year, semester, grades }) {
-  const report = computeSemesterReport(year, semester, grades)
+export default function ResultsCard({ year, semester, report }) {
+  const { grades } = report
   const avg = report.average
   const period = getPeriodLabel(year, semester)
   const mounted = useMounted(250)
@@ -141,7 +141,7 @@ export default function ResultsCard({ year, semester, grades }) {
     setExporting(type)
     setExportError(null)
     try {
-      const payload = { year, semester, grades, average: avg, report, period }
+      const payload = { grades, average: avg, report, period }
       if (type === "excel") await exportToExcel(payload)
       else await exportToPDF(payload)
       setExportDone(type)

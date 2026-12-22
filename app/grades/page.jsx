@@ -3,7 +3,6 @@
 import { useRouter, useSearchParams } from "next/navigation"
 import Header from "@/components/Header"
 import GradesForm from "@/components/GradesForm"
-import { encodeGrades } from "@/lib/grading"
 
 export default function GradesPage() {
   const router = useRouter()
@@ -11,9 +10,8 @@ export default function GradesPage() {
   const year = searchParams.get("year")
   const semester = searchParams.get("semester")
 
-  const handleSubmit = (gradesData) => {
-    router.push(`/results?year=${year}&semester=${semester}&grades=${encodeGrades(gradesData)}`)
-  }
+  // Les notes restent dans le navigateur : l'URL n'indique que le semestre
+  const handleSubmit = () => router.push(`/results?year=${year}&semester=${semester}`)
 
   return (
     <>

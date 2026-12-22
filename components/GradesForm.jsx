@@ -5,18 +5,12 @@ import Link from "next/link"
 import { Info, RotateCcw, Plus, X, Check, ArrowRight } from "lucide-react"
 import { getLevel, getModules, getSemester } from "@/lib/coursesData"
 import {
-  computeModuleAverage, sumPercent, isPercentComplete, formatPercent,
-  isValidGrade, loadDraft, saveDraft, clearDraft,
+  CONTROL_LABELS, getModuleStatus as getStatus, formatPercent, isValidGrade,
+  loadModules, saveDraft, clearDraft,
 } from "@/lib/grading"
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
-const CONTROL_TYPES = [
-  { key: "CI", label: "Contrôle Intermédiaire", abbr: "CI" },
-  { key: "CC", label: "Contrôle Continu", abbr: "CC" },
-  { key: "CF", label: "Contrôle Final", abbr: "CF" },
-  { key: "TP", label: "Travaux Pratiques", abbr: "TP" },
-  { key: "TD", label: "Travaux Dirigés", abbr: "TD" },
-]
+const CONTROL_TYPES = Object.entries(CONTROL_LABELS).map(([key, label]) => ({ key, label, abbr: key }))
 const MAX_CONTROLS = 6
 
 const getTypeInfo = (key) => CONTROL_TYPES.find((t) => t.key === key) || CONTROL_TYPES[0]
@@ -30,28 +24,8 @@ const typeVars = (key) => {
 let nextControlId = 0
 const withIds = (defs, code) => defs.map((d, i) => ({ ...d, id: `${code}-c${i}` }))
 
-const buildInitialState = (year, semester) => {
-  const modules = getModules(year, semester)
-  const draft = loadDraft(year, semester)
-  return modules.map((m) => {
-    const saved = draft?.[m.code]
-    const savedValid = Array.isArray(saved) && saved.length > 0 &&
-      saved.every((c) => c && typeof c.type === "string" && Number.isFinite(Number(c.percent)))
-    return {
-      ...m,
-      controls: withIds(savedValid ? saved : m.defaultControls, m.code),
-    }
-  })
-}
-
-const getStatus = (m) => {
-  const total = sumPercent(m.controls)
-  const percentOk = isPercentComplete(total)
-  const filled = m.controls.filter((c) => c.value !== "").length
-  const invalidGrade = m.controls.some((c) => c.value !== "" && !isValidGrade(c.value))
-  const allFilled = filled === m.controls.length
-  return { total, percentOk, invalidGrade, allFilled, filled, ready: percentOk && allFilled && !invalidGrade }
-}
+const buildInitialState = (year, semester) =>
+  loadModules(year, semester).map((m) => ({ ...m, controls: withIds(m.controls, m.code) }))
 
 // ─── ControlCell ────────────────────────────────────────────────────────────────
 // Desktop : petite carte (type · % · ×  /  note). Mobile : une seule ligne.
@@ -182,13 +156,9 @@ export default function GradesForm({ year, semester, onSubmit }) {
   const semesterMeta = getSemester(year, semester)
   const [modulesState, setModulesState] = useState(() => buildInitialState(year, semester))
 
-  // Sauvegarde automatique du brouillon
+  // Sauvegarde automatique (rien n'est écrit tant que l'étudiant n'a rien changé)
   useEffect(() => {
-    if (modulesState.length === 0) return
-    const draft = Object.fromEntries(
-      modulesState.map((m) => [m.code, m.controls.map(({ type, percent, value }) => ({ type, percent, value }))])
-    )
-    saveDraft(year, semester, draft)
+    if (modulesState.length > 0) saveDraft(year, semester, modulesState)
   }, [modulesState, year, semester])
 
   const handleControlsChange = useCallback((code, newControls) => {
@@ -218,20 +188,7 @@ export default function GradesForm({ year, semester, onSubmit }) {
       field?.focus({ preventScroll: true })
       return
     }
-    onSubmit(modulesState.map((m) => ({
-      code: m.code,
-      name: m.name,
-      ue: m.ue,
-      coefficient: m.coefficient,
-      credits: m.credits,
-      average: computeModuleAverage(m.controls) ?? 0,
-      controls: m.controls.map((c) => ({
-        type: c.type,
-        label: getTypeInfo(c.type).label,
-        percent: Number(c.percent),
-        value: parseFloat(c.value) || 0,
-      })),
-    })))
+    onSubmit()
   }
 
   // ── État vide (niveau non disponible / paramètres invalides) ──

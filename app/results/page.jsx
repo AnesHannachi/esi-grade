@@ -1,55 +1,40 @@
 "use client"
 
-import { Suspense } from "react"
+import { Suspense, useMemo } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import Header from "@/components/Header"
 import ResultsCard from "@/components/ResultsCard"
-import { decodeGrades } from "@/lib/grading"
-
-const inRange = (n, min, max) => Number.isFinite(Number(n)) && Number(n) >= min && Number(n) <= max
-
-const isValidPayload = (grades) =>
-  Array.isArray(grades) && grades.length > 0 && grades.every((g) => {
-    const controlsValid = g?.controls == null || (
-      Array.isArray(g.controls) && g.controls.length > 0 &&
-      g.controls.every((c) => c && inRange(c.value, 0, 20) && inRange(c.percent, 0, 100))
-    )
-    return g && typeof g.name === "string" && g.name.trim().length > 0 &&
-      inRange(g.average, 0, 20) && Number(g.coefficient ?? 1) > 0 && controlsValid
-  })
+import { computeSemesterReport, getModuleStatus, loadModules } from "@/lib/grading"
 
 function ResultsContent() {
   const searchParams = useSearchParams()
   const year = searchParams.get("year")
   const semester = searchParams.get("semester")
-  const gradesParam = searchParams.get("grades")
 
-  let grades = []
-  let dataError = null
-
-  if (!year || !semester || !gradesParam) {
-    dataError = "Les résultats sont incomplets. Revenez à la saisie des notes pour démarrer un calcul."
-  } else {
-    try {
-      const decoded = decodeGrades(gradesParam)
-      if (!isValidPayload(decoded)) throw new Error("Invalid grade payload")
-      grades = decoded.map((g) => ({ ...g, average: Number(g.average), coefficient: Number(g.coefficient ?? 1) }))
-    } catch {
-      dataError = "Les données des notes sont illisibles ou invalides. Revenez à la saisie et réessayez."
-    }
-  }
+  // Tout est relu depuis le navigateur puis recalculé : aucune moyenne ne vient de l'URL
+  const { report, known } = useMemo(() => {
+    const modules = loadModules(year, semester)
+    const complete = modules.length > 0 && modules.every((m) => getModuleStatus(m).ready)
+    return { known: modules.length > 0, report: complete ? computeSemesterReport(year, semester, modules) : null }
+  }, [year, semester])
 
   return (
     <>
       <Header title="Résultats" />
-      {dataError ? (
-        <main className="error-state" role="alert">
+      {report ? <ResultsCard year={year} semester={semester} report={report} /> : (
+        <main className="error-state">
           <h1>Résultats indisponibles</h1>
-          <p>{dataError}</p>
-          <Link className="btn btn-primary" href="/semesters">Recommencer un calcul</Link>
+          <p>
+            {known
+              ? "Les notes de ce semestre ne sont pas toutes saisies sur cet appareil. Complétez-les pour voir vos résultats."
+              : "Ce semestre n'existe pas ou n'est pas encore disponible."}
+          </p>
+          <Link className="btn btn-primary" href={known ? `/grades?year=${year}&semester=${semester}` : "/semesters"}>
+            {known ? "Compléter mes notes" : "Choisir un semestre"}
+          </Link>
         </main>
-      ) : <ResultsCard year={year} semester={semester} grades={grades} />}
+      )}
     </>
   )
 }
