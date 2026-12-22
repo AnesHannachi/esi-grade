@@ -7,7 +7,7 @@ const sans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swa
 const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif-src", display: "swap", weight: ["500", "600", "700"] })
 
 export const metadata = {
-  title: "ESI-Grade — Calculez vos moyennes",
+  title: { default: "ESI-Grade — Calculez vos moyennes", template: "%s — ESI-Grade" },
   description: "Calculez vos moyennes par module, par UE et par semestre à l'ESI (1CP, 2CP, 1CS).",
 }
 
