@@ -16,12 +16,13 @@ export const viewport = {
   initialScale: 1,
 }
 
-// Applique le thème choisi (clair par défaut) avant le premier rendu : pas de flash.
-const themeScript = `(function(){try{var t=localStorage.getItem("esi-grade-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})()`
+// Sombre par défaut (attribut data-theme ci-dessous). Le script rétablit le mode clair
+// avant le premier rendu si le visiteur l'a choisi : pas de flash.
+const themeScript = `try{if(localStorage.getItem("esi-grade-theme-choice")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}`
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="fr" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html lang="fr" data-theme="dark" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Sun, Moon } from "lucide-react"
-import { useTheme } from "@/components/ThemeProvider"
+import { DEFAULT_THEME, useTheme } from "@/components/ThemeProvider"
 
 const steps = [
   { href: "/semesters", label: "Niveau" },
@@ -15,7 +15,7 @@ export default function Header({ title = "ESI-Grade" }) {
   const pathname = usePathname()
   const activeStep = steps.findIndex((step) => pathname === step.href || pathname.startsWith(`${step.href}/`))
   const { theme, toggleTheme, mounted } = useTheme()
-  const isDark = mounted && theme === "dark"
+  const isDark = (mounted ? theme : DEFAULT_THEME) === "dark"
 
   return (
     <header className="app-header">
